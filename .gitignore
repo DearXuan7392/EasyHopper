@@ -26,3 +26,7 @@ runs
 .vscode
 .temp
 target
+
+# python
+__pycache__
+*.pyc

@@ -9,8 +9,9 @@
     连接/启动客户端并等待真正就绪（控制端口在加载早期就监听，能连上不代表能操作）
     -> 创建或进入超平坦测试世界 -> 冻结世界，按游戏刻执行各测试项时间线
     -> 多行进度显示（每任务一行：绿色旋转圈 -> 完成变勾）
-    -> 汇总表；仅出错的任务打印其日志与失败明细
     -> 恢复默认配置（/easyhopper set 会写盘持久化）-> 退出游戏并等待端口释放。
+    各 loader 不单独打印结果表，全部测完后仅输出一张双端合并表；
+    仅出错的任务在合并表后统一打印其日志与失败明细。
 
 失败检测:
     - 启动超过 180s 未就绪，或启动阶段进程退出 -> 判定启动失败，打印日志
@@ -268,13 +269,12 @@ def run_loader(loader, only):
         if only:
             want = {s.strip().upper() for s in only.split(",") if s.strip()}
             specs = [s for s in specs if s["id"].upper() in want]
-        if not specs:
-            print("[specs] 没有匹配的测试项")
-            return []
         print(f"[specs] {len(specs)} 个测试项: {', '.join(s['id'] for s in specs)}")
 
         mc.unfreeze()  # 清除可能残留的冻结状态
         runner = fw.Runner(mc, base_y)
+        if not specs:
+            return runner
         try:
             runner.run_all(specs)
         finally:
@@ -282,8 +282,6 @@ def run_loader(loader, only):
                 mc.unfreeze()
             except Exception:
                 pass
-        runner.print_table()
-        runner.print_error_details()
 
         if runner.game_lost:
             print(f"[{loader}] 游戏中途退出: {runner.game_lost}")
@@ -294,7 +292,7 @@ def run_loader(loader, only):
                 val = str(v).lower() if isinstance(v, bool) else str(v)
                 mc.cmd(f"easyhopper set {k} {val}")
             print("[config] 已恢复默认配置")
-        return runner.test_summary
+        return runner
     except fw.GameLostError as e:
         print(f"[{loader}] 客户端连接中断: {e}")
         print_crash_logs(loader)
@@ -308,11 +306,12 @@ def run_loader(loader, only):
 
 # --------------------------------------------------------------------------- 合并结果
 def print_merged(results):
+    """results 值为 Runner（含 test_summary）或 None（启动/连接失败）。"""
     print("\n================ 双端合并结果 ================")
     loaders = list(results.keys())
     ids = []
-    for summary in results.values():
-        for r in summary or []:
+    for runner in results.values():
+        for r in (runner.test_summary if runner else []):
             if r["id"] not in ids:
                 ids.append(r["id"])
     header = f"{'测试':<6}" + "".join(f"{l:>14}" for l in loaders)
@@ -322,12 +321,12 @@ def print_merged(results):
     for tid in ids:
         row = f"{tid:<6}"
         for l in loaders:
-            summary = results[l]
-            if summary is None:
+            runner = results[l]
+            if runner is None:
                 cell = "启动失败"
                 all_ok = False
             else:
-                r = next((x for x in summary if x["id"] == tid), None)
+                r = next((x for x in runner.test_summary if x["id"] == tid), None)
                 if r is None:
                     cell = "-"
                 elif r["failed"] == -1:
@@ -341,6 +340,11 @@ def print_merged(results):
             row += f"{cell:>14}"
         print(row)
     print("-" * len(header))
+    # 仅最终输出一次失败任务的日志与失败明细
+    for l in loaders:
+        runner = results[l]
+        if runner and any(x["failed"] != 0 for x in runner.test_summary):
+            runner.print_error_details()
     if all_ok and ids:
         print("全部加载器、全部检查点通过。")
     return 0 if (all_ok and ids) else 1

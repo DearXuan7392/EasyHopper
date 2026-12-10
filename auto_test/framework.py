@@ -599,23 +599,6 @@ class Runner:
         display.stop()
         return self.test_summary
 
-    def print_table(self):
-        print("\n================ 测试结果汇总 ================")
-        print(f"{'测试':<6}{'检查点':>6}{'通过':>6}{'失败':>6}{'刻数':>6}  标题")
-        print("-" * 70)
-        for r in self.test_summary:
-            f = r["failed"]
-            fs = "ERR" if f == -1 else str(f)
-            print(f"{r['id']:<6}{r['checks']:>6}{r['passed']:>6}{fs:>6}{r['ticks']:>6}  {r['title']}")
-        print("-" * 70)
-        total_checks = sum(r["checks"] for r in self.test_summary)
-        total_pass = sum(r["passed"] for r in self.test_summary)
-        total_fail = sum(r["failed"] for r in self.test_summary if r["failed"] > 0)
-        errs = sum(1 for r in self.test_summary if r["failed"] == -1)
-        print(f"合计: 检查点 {total_checks}  通过 {total_pass}  失败 {total_fail}  异常测试 {errs}")
-        if not total_fail and not errs:
-            print("全部检查点通过。")
-
     def print_error_details(self):
         """仅出错的任务才显示其日志与失败明细（未执行的跳过）。"""
         bad = [r for r in self.test_summary

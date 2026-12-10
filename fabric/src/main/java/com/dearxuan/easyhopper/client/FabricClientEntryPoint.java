@@ -20,7 +20,7 @@ public class FabricClientEntryPoint implements ClientModInitializer {
         ClientPlayConnectionEvents.INIT.register((handler, client) -> {
             ClientPlayNetworking.registerReceiver(ConfigSyncPayload.TYPE, (payload, context) -> {
                 context.client().execute(() -> {
-                    NetManager.updateServerConfig(payload.toConfig(), payload.hasPermission());
+                    NetManager.updateServerConfig(payload.toConfig(), payload.hasPermission(), payload.modVersion());
                 });
             });
         });

@@ -33,7 +33,8 @@ public class CommonConfigGUI {
                 NetManager.pushConfigToServer(config);
             } else {
                 ConfigManager.save(config);
-                NetManager.updateServerConfig(config, true);
+                // 单人世界 (集成服务器) 与客户端同进程, 版本必然一致
+                NetManager.updateServerConfig(config, true, Services.PLATFORM.getModVersion());
             }
         } else {
             ConfigManager.save(config);

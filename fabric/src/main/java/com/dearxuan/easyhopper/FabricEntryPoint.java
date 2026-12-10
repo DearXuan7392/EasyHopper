@@ -3,10 +3,12 @@ package com.dearxuan.easyhopper;
 import com.dearxuan.easyhopper.config.ConfigRequestPayload;
 import com.dearxuan.easyhopper.config.ConfigSyncPayload;
 import com.dearxuan.easyhopper.server.CommonServerEntryPoint;
+import com.dearxuan.easyhopper.server.command.EasyHopperCommand;
 import com.dearxuan.easyhopper.server.config.ServerConfig;
 import com.dearxuan.easyhopper.server.config.ServerConfigHandler;
 import com.dearxuan.easyhopper.utils.PlayerUtil;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -15,6 +17,10 @@ import net.minecraft.server.level.ServerPlayer;
 public class FabricEntryPoint implements ModInitializer {
     @Override
     public void onInitialize() {
+        // Register the /easyhopper command via the Fabric command API
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
+                EasyHopperCommand.register(dispatcher));
+
         // 注册 S2C 编解码器 (服务端推送配置到客户端)
         PayloadTypeRegistry.clientboundPlay().register(ConfigSyncPayload.TYPE, ConfigSyncPayload.CODEC);
 
@@ -38,9 +44,10 @@ public class FabricEntryPoint implements ModInitializer {
                 });
             });
 
-            // 注册 C2S 处理器: 接收客户端配置同步请求, 响应当前配置和权限
+            // 注册 C2S 处理器: 接收客户端配置同步请求, 检查版本一致性, 响应当前配置和权限
             ServerPlayNetworking.registerGlobalReceiver(ConfigRequestPayload.TYPE, (payload, context) -> {
                 context.server().execute(() -> {
+                    ServerConfigHandler.warnVersionMismatch("client", payload.modVersion());
                     ServerPlayer player = context.player();
                     boolean hasPermission = PlayerUtil.hasPermissionToPushConfig(player);
                     ServerPlayNetworking.send(player, new ConfigSyncPayload(ServerConfig.INSTANCE, hasPermission));

@@ -4,6 +4,7 @@ import com.dearxuan.easyhopper.client.net.NetManager;
 import com.dearxuan.easyhopper.config.ModConfig;
 import com.dearxuan.easyhopper.config.retention.EasyConfig;
 import com.dearxuan.easyhopper.config.retention.Value;
+import com.dearxuan.easyhopper.platform.Services;
 import dev.isxander.yacl3.api.*;
 import dev.isxander.yacl3.api.controller.BooleanControllerBuilder;
 import dev.isxander.yacl3.api.controller.IntegerFieldControllerBuilder;
@@ -46,6 +47,16 @@ public class YaclConfigGUI {
         }
 
         categoryBuilder.option(LabelOption.create(noticeComponent));
+
+        // 服务端与本端 mod 版本不一致时的警告
+        if (inWorld && NetManager.isVersionMismatch()) {
+            Component mismatchComponent = Component.translatable(
+                    "easyhopper.gui.version_mismatch",
+                    NetManager.getServerModVersion(),
+                    Services.PLATFORM.getModVersion()
+            );
+            categoryBuilder.option(LabelOption.create(mismatchComponent));
+        }
 
         ModConfig defaultConfig = new ModConfig();
 

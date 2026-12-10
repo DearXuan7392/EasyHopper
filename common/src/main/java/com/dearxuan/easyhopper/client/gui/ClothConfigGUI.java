@@ -4,6 +4,7 @@ import com.dearxuan.easyhopper.client.net.NetManager;
 import com.dearxuan.easyhopper.config.ModConfig;
 import com.dearxuan.easyhopper.config.retention.EasyConfig;
 import com.dearxuan.easyhopper.config.retention.Value;
+import com.dearxuan.easyhopper.platform.Services;
 import me.shedaniel.clothconfig2.api.ConfigBuilder;
 import me.shedaniel.clothconfig2.api.ConfigCategory;
 import me.shedaniel.clothconfig2.api.ConfigEntryBuilder;
@@ -49,6 +50,16 @@ public class ClothConfigGUI {
         }
 
         category.addEntry(entryBuilder.startTextDescription(noticeComponent).build());
+
+        // 服务端与本端 mod 版本不一致时的警告
+        if (inWorld && NetManager.isVersionMismatch()) {
+            Component mismatchComponent = Component.translatable(
+                    "easyhopper.gui.version_mismatch",
+                    NetManager.getServerModVersion(),
+                    Services.PLATFORM.getModVersion()
+            );
+            category.addEntry(entryBuilder.startTextDescription(mismatchComponent).build());
+        }
 
         ModConfig defaultConfig = new ModConfig();
 

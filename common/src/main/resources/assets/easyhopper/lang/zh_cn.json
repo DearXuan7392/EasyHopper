@@ -15,6 +15,14 @@
   "easyhopper.gui.loading": "加载中",
   "easyhopper.gui.loading_text": "正在从服务器获取数据...",
   "easyhopper.gui.notice.syncing": "正在向服务器获取最新配置, 请稍候...",
+  "easyhopper.gui.version_mismatch": "§e[警告] 版本不一致: 服务器版本 %s, 客户端版本 %s, 部分功能可能无法正常工作",
+
+  "easyhopper.command.get_header": "EasyHopper 配置:",
+  "easyhopper.command.get_value": "%s = %s",
+  "easyhopper.command.unknown_key": "未知的配置项: %s",
+  "easyhopper.command.set_success": "配置已修改: %s = %s",
+  "easyhopper.command.set_failed": "修改配置失败",
+  "easyhopper.command.no_permission": "你没有修改 EasyHopper 配置的权限",
 
   "easyhopper.HOPPER_TRANSFER_COOLDOWN": "漏斗冷却时间",
   "easyhopper.HOPPER_TRANSFER_COOLDOWN.tooltip": "控制漏斗输送物品冷却时间",

@@ -4,12 +4,14 @@ import com.dearxuan.easyhopper.client.net.NetManager;
 import com.dearxuan.easyhopper.config.ConfigRequestPayload;
 import com.dearxuan.easyhopper.config.ConfigSyncPayload;
 import com.dearxuan.easyhopper.server.CommonServerEntryPoint;
+import com.dearxuan.easyhopper.server.command.EasyHopperCommand;
 import com.dearxuan.easyhopper.server.config.ServerConfig;
 import com.dearxuan.easyhopper.server.config.ServerConfigHandler;
 import com.dearxuan.easyhopper.utils.PlayerUtil;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -41,11 +43,11 @@ public class NeoForgeEntryPoint {
 
     /**
      * S2C: 处理服务端下发的配置同步
-     * 更新客户端本地缓存 (ServerConfig.INSTANCE + 权限缓存)
+     * 更新客户端本地缓存 (ServerConfig.INSTANCE + 权限缓存 + 版本一致性)
      */
     private static void handleClientConfigSync(ConfigSyncPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
-            NetManager.updateServerConfig(payload.toConfig(), payload.hasPermission());
+            NetManager.updateServerConfig(payload.toConfig(), payload.hasPermission(), payload.modVersion());
         });
     }
 
@@ -58,6 +60,7 @@ public class NeoForgeEntryPoint {
 
     private static void handleConfigRequest(ConfigRequestPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
+            ServerConfigHandler.warnVersionMismatch("client", payload.modVersion());
             ServerPlayer player = (ServerPlayer) context.player();
             boolean hasPermission = PlayerUtil.hasPermissionToPushConfig(player);
             PacketDistributor.sendToPlayer(player, new ConfigSyncPayload(ServerConfig.INSTANCE, hasPermission));
@@ -74,6 +77,14 @@ public class NeoForgeEntryPoint {
         @SubscribeEvent
         public static void onServerStarting(ServerStartingEvent event) {
             CommonServerEntryPoint.init();
+        }
+
+        /**
+         * 注册 /easyhopper 命令, 通过 NeoForge 的 RegisterCommandsEvent (游戏总线)
+         */
+        @SubscribeEvent
+        public static void onRegisterCommands(RegisterCommandsEvent event) {
+            EasyHopperCommand.register(event.getDispatcher());
         }
     }
 }

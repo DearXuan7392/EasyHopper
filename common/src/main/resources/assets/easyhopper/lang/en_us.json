@@ -14,6 +14,7 @@
   "easyhopper.gui.loading": "Loading",
   "easyhopper.gui.loading_text": "Fetching data from server...",
   "easyhopper.gui.notice.syncing": "Fetching latest config from server, please wait...",
+  "easyhopper.gui.version_mismatch": "§e[Warning] Version mismatch: server version %s, client version %s. Some features may not work correctly.",
 
   "easyhopper.HOPPER_TRANSFER_COOLDOWN": "Hopper Transfer Cooldown",
   "easyhopper.HOPPER_TRANSFER_COOLDOWN.tooltip": "Controls the cooldown for item transfer by the hopper",
@@ -33,5 +34,12 @@
   "easyhopper.HOPPER_MINECART_BETTER_EXTRACT": "Hopper Minecart Performance Enhancement",
   "easyhopper.HOPPER_MINECART_BETTER_EXTRACT.tooltip": "Limit the frequency of hopper minecart searching for items",
   "easyhopper.ALLOW_OP_MODIFY": "Allow Operator Configuration",
-  "easyhopper.ALLOW_OP_MODIFY.tooltip": "Whether to allow operators (OP) to modify configurations in-game; otherwise, modifications can only be made via the config file."
+  "easyhopper.ALLOW_OP_MODIFY.tooltip": "Whether to allow operators (OP) to modify configurations in-game; otherwise, modifications can only be made via the config file.",
+
+  "easyhopper.command.get_header": "EasyHopper configuration:",
+  "easyhopper.command.get_value": "%s = %s",
+  "easyhopper.command.unknown_key": "Unknown configuration key: %s",
+  "easyhopper.command.set_success": "Configuration updated: %s = %s",
+  "easyhopper.command.set_failed": "Failed to modify the configuration",
+  "easyhopper.command.no_permission": "You do not have permission to modify the EasyHopper configuration"
 }

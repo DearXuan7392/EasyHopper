@@ -29,9 +29,7 @@ subprojects { subproject ->
     }
 
     if (subproject.name == 'fabric' || subproject.name == 'neoforge') {
-        def targetOutputDir = rootProject.layout.projectDirectory.dir("target/${project.version}+mc${project.minecraft_version}")
-
-        // 配置所有打包任务的输出文件名
+        // 平台 jar 与 sources/javadoc 均保留在 target 下, 通用 jar 额外生成.
         subproject.tasks.matching {
             it.name in ['jar', 'remapJar', 'sourcesJar', 'remapSourcesJar', 'javadocJar', 'shadowJar']
         }.configureEach { task ->
@@ -39,7 +37,67 @@ subprojects { subproject ->
             if (task.name in ['sourcesJar', 'remapSourcesJar']) suffix = '-sources'
             else if (task.name == 'javadocJar') suffix = '-javadoc'
             archiveFileName = "${project.mod_id}-${project.version}+mc${project.minecraft_version}-${subproject.name}${suffix}.jar"
-            destinationDirectory = targetOutputDir
+            destinationDirectory = rootProject.layout.projectDirectory.dir("target/${project.version}+mc${project.minecraft_version}")
         }
     }
+}
+
+tasks.register('universalJar', Zip) {
+    group = 'build'
+    description = '将 Fabric 与 NeoForge 产物合并为单个通用 jar'
+
+    dependsOn ':fabric:jar', ':neoforge:jar'
+
+    archiveFileName = "${project.mod_id}-${project.version}+mc${project.minecraft_version}.jar"
+    destinationDirectory = rootProject.layout.projectDirectory.dir("target/${project.version}+mc${project.minecraft_version}")
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+
+    from({ zipTree(project(':fabric').tasks.named('jar').get().archiveFile) }) {
+        exclude 'META-INF/services/com.dearxuan.easyhopper.platform.IPlatformHelper'
+    }
+    from({ zipTree(project(':neoforge').tasks.named('jar').get().archiveFile) }) {
+        exclude 'META-INF/MANIFEST.MF'
+        exclude 'META-INF/services/com.dearxuan.easyhopper.platform.IPlatformHelper'
+    }
+}
+
+tasks.register('universalSourcesJar', Zip) {
+    group = 'build'
+    description = '合并 Fabric 与 NeoForge 的源码和资源'
+
+    dependsOn ':fabric:sourcesJar', ':neoforge:sourcesJar'
+
+    archiveFileName = "${project.mod_id}-${project.version}+mc${project.minecraft_version}-sources.jar"
+    destinationDirectory = rootProject.layout.projectDirectory.dir("target/${project.version}+mc${project.minecraft_version}")
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+
+    from({ zipTree(project(':fabric').tasks.named('sourcesJar').get().archiveFile) }) {
+        exclude 'META-INF/services/com.dearxuan.easyhopper.platform.IPlatformHelper'
+    }
+    from({ zipTree(project(':neoforge').tasks.named('sourcesJar').get().archiveFile) }) {
+        exclude 'META-INF/MANIFEST.MF'
+        exclude 'META-INF/services/com.dearxuan.easyhopper.platform.IPlatformHelper'
+    }
+}
+
+tasks.register('universalJavadocJar', Zip) {
+    group = 'build'
+    description = '合并 Fabric 与 NeoForge 的 javadoc'
+
+    dependsOn ':fabric:javadocJar', ':neoforge:javadocJar'
+
+    archiveFileName = "${project.mod_id}-${project.version}+mc${project.minecraft_version}-javadoc.jar"
+    destinationDirectory = rootProject.layout.projectDirectory.dir("target/${project.version}+mc${project.minecraft_version}")
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+
+    from({ zipTree(project(':fabric').tasks.named('javadocJar').get().archiveFile) })
+    from({ zipTree(project(':neoforge').tasks.named('javadocJar').get().archiveFile) }) {
+        exclude 'META-INF/MANIFEST.MF'
+    }
+}
+
+tasks.register('build') {
+    group = 'build'
+    description = '构建双端通用 jar 及其 sources/javadoc'
+    dependsOn tasks.named('universalJar'), tasks.named('universalSourcesJar'), tasks.named('universalJavadocJar')
 }

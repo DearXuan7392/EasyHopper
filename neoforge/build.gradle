@@ -3,11 +3,19 @@ plugins {
     id 'net.neoforged.moddev'
 }
 
+// ModDevGradle 无内置 localRuntime, 自行声明: 仅 dev 运行时生效, 不发布
+configurations {
+    localRuntime
+    runtimeClasspath.extendsFrom localRuntime
+}
+
 dependencies {
     implementation "maven.modrinth:yacl:${yacl_version}-neoforge"
     implementation "maven.modrinth:cloth-config:${cloth_config_version}+neoforge"
 
     jarJar("org.yaml:snakeyaml:${project.snakeyaml_version}")
+
+    localRuntime("com.coolerpromc.mctest:mctest-neoforge-${minecraft_version}:${mctest_version}") { transitive = false }
 }
 
 neoForge {

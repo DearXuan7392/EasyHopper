@@ -12,6 +12,9 @@ dependencies {
     implementation "maven.modrinth:modmenu:${modmenu_version}"
     implementation "maven.modrinth:cloth-config:${cloth_config_version}+fabric"
     include "org.yaml:snakeyaml:${project.snakeyaml_version}"
+
+    // 仅 dev 运行时生效, 不进发布 jar 与 POM
+    localRuntime("com.coolerpromc.mctest:mctest-fabric-${minecraft_version}:${mctest_version}") { transitive = false }
 }
 
 loom {

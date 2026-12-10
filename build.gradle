@@ -18,6 +18,10 @@ allprojects {
             name = "Modrinth"
             url = "https://api.modrinth.com/maven"
         }
+        maven {
+            name = "MCTest"
+            url = "https://maven.coolerpromc.com/releases/"
+        }
     }
 }
 

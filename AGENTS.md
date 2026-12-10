@@ -22,6 +22,15 @@ All modules use Mojang official mappings. A Fabric access widener / NeoForge acc
 - Dev runs: `gradlew :fabric:runClient` / `:neoforge:runClient` (also `runServer`); game directories are per-module `runs/`.
 - `python update_versions.py <mcVersion> [--write]` refreshes dependency versions in `gradle.properties` from upstream APIs (stdlib only).
 
+## Automated In-Game Testing
+
+`auto_test/` contains a Python suite that drives the dev client through the MCTest websocket API (port 25599, dev-only dependency already wired into both loader modules). Design doc with per-tick expectations: `TEST_PLAN.md`.
+
+- Run from the repo root: `python auto_test/run_all.py` — tests Fabric, then NeoForge sequentially, and quits each client afterwards. `--loader fabric|neoforge|both` and `--only A1,B2` narrow the scope.
+- Each test is a standalone declarative `test_*.py` exposing a `SPEC` (blocks, per-tick timeline with actions/expectations). The engine freezes the world, steps game ticks and verifies NBT/entities; no manual setup needed.
+- Behavior worth knowing: startup timeout is 180s and process death / connection loss fail fast with gradle + game logs printed; `--only` reallocates device origins so layouts differ from a full run — run the full suite when verifying mod changes; default config is restored after a successful run.
+- Needs Python 3.12 with `websocket-client`; the game may require `preferredGraphicsBackend: "vulkan"` in the loader's `runs/client/options.txt` (native crash with OpenGL on some NVIDIA drivers).
+
 ## Config & Optional Dependencies
 
 Config is YAML via SnakeYAML, bundled into both loader jars. The client config GUI is optional: Cloth Config (preferred) or YACL; Fabric additionally integrates Mod Menu. The mod must remain functional without any of these installed.

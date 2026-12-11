@@ -16,8 +16,7 @@ Blöcke hinzugefügt werden, kann die Mod jederzeit sicher deinstalliert werden,
 
 ## Probleme melden
 
-Aufgrund beruflicher Verpflichtungen ist es schwierig, umfangreiche Tests für jedes Szenario durchzuführen. Wenn du auf
-Probleme oder Fehler stößt, melde diese bitte auf [GitHub Issues](https://github.com/DearXuan7392/EasyHopper/issues).
+Wenn du auf Probleme oder Fehler stößt, melde diese bitte auf [GitHub Issues](https://github.com/DearXuan7392/EasyHopper/issues).
 
 Bitte gib bei einer Fehlermeldung Folgendes an:
 
@@ -48,17 +47,17 @@ Bitte gib bei einer Fehlermeldung Folgendes an:
 
 Um das Konfigurationsmenü anzuzeigen, musst du Folgendes installieren:
 
-- [Mod Menu](https://modrinth.com/mod/modmenu): Fügt eine Konfigurationsschaltfläche in der Mod-Liste hinzu.
-- **Entweder** [Cloth Config API](https://modrinth.com/mod/cloth-config) *(Empfohlen)* **oder
-  ** [YACL](https://modrinth.com/mod/yacl): Stellt die grafische Benutzeroberfläche bereit. Wenn beide installiert sind,
+- [Mod Menu](https://modrinth.com/mod/modmenu): Verwaltet Mods und fügt eine Konfigurationsschaltfläche in der Mod-Liste hinzu.
+- **Entweder** [Cloth Config API](https://modrinth.com/mod/cloth-config) *(Empfohlen)* **oder**
+  [YACL](https://modrinth.com/mod/yacl): Stellt die grafische Benutzeroberfläche bereit. Wenn beide installiert sind,
   wird bevorzugt Cloth Config API verwendet.
 
 #### Für NeoForge
 
 Installiere **entweder**:
 
-- [Cloth Config API](https://modrinth.com/mod/cloth-config) *(Empfohlen)* **oder
-  ** [YACL](https://modrinth.com/mod/yacl). Wenn beide installiert sind, wird bevorzugt Cloth Config API verwendet.
+- [Cloth Config API](https://modrinth.com/mod/cloth-config) *(Empfohlen)* **oder**
+  [YACL](https://modrinth.com/mod/yacl). Wenn beide installiert sind, wird bevorzugt Cloth Config API verwendet.
 
 ## Funktionen
 
@@ -77,11 +76,11 @@ kann zeitkritische Redstone-Maschinen wie Hochgeschwindigkeits-Schmelzanlagen be
 
 Verwendet den 5. (letzten) Slot eines Trichters als Filter-Slot. Nur Gegenstände desselben Typs wie im 5. Slot können in
 den Trichter gelangen oder ausgegeben werden. Wenn ein Spieler manuell einen falschen Gegenstand hineinlegt, bleibt
-dieser im Trichter liegen, aber darunter liegende Trichter können weiterhin passende Gegenstände absaugen.
+dieser im Trichter liegen, aber darunter liegende Trichter können weiterhin Gegenstände absaugen.
 
 ### Leistungsoptimierung (`<= 1.20.4`)
 
-Deaktiviert die Überprüfung auf herumliegende Gegenstände, wenn sich direkt über dem Trichter ein fester Block oder ein
+Deaktiviert die Überprüfung auf herumliegende Gegenstände, wenn sich direkt über dem Trichter ein vollständiger Block oder ein
 Behälter befindet, um die Serverleistung zu verbessern.
 
 > **Hinweis:** Ab Version `1.20.5` hat Mojang diese Optimierung nativ in den Minecraft-Code integriert, weshalb diese

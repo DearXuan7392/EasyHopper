@@ -31,6 +31,8 @@ import java.util.List;
  */
 public class EasyHopperCommand {
 
+    private static final ModConfig DEFAULTS = new ModConfig();
+
     private static final SuggestionProvider<CommandSourceStack> SUGGEST_KEYS = (context, builder) -> {
         for (Field field : configFields()) {
             builder.suggest(field.getName());
@@ -53,14 +55,21 @@ public class EasyHopperCommand {
     /**
      * Builds "set <key> <value>" per config field, so Brigadier validates
      * integer ranges and boolean format natively from the @Value annotation.
+     * Also builds "set default" (reset all in-game editable entries) and
+     * "set <key> default" (reset one entry); defaults come from the
+     * ModConfig field initializers.
      */
     private static LiteralArgumentBuilder<CommandSourceStack> buildSetNode() {
-        LiteralArgumentBuilder<CommandSourceStack> set = Commands.literal("set");
+        LiteralArgumentBuilder<CommandSourceStack> set = Commands.literal("set")
+                .then(Commands.literal("default")
+                        .executes(context -> resetAllConfigValues(context.getSource())));
         for (Field field : configFields()) {
             RequiredArgumentBuilder<CommandSourceStack, ?> value = field.getType() == boolean.class
                     ? Commands.argument("value", BoolArgumentType.bool())
                     : buildIntArgument(field);
             set.then(Commands.literal(field.getName())
+                    .then(Commands.literal("default")
+                            .executes(context -> resetConfigValue(context.getSource(), field)))
                     .then(value.executes(context -> applyConfigValue(context, field, context.getSource().getPlayer()))));
         }
         return set;
@@ -102,16 +111,7 @@ public class EasyHopperCommand {
      */
     private static int applyConfigValue(CommandContext<CommandSourceStack> context, Field field, ServerPlayer player) {
         CommandSourceStack source = context.getSource();
-
-        // Console (player == null) is treated as a server-level authority
-        if (player != null && !PlayerUtil.hasPermissionToPushConfig(player)) {
-            source.sendFailure(Component.translatable("easyhopper.command.no_permission"));
-            return 0;
-        }
-
-        EasyConfig annotation = field.getAnnotation(EasyConfig.class);
-        if (!annotation.canModifyInGame()) {
-            source.sendFailure(Component.translatable("easyhopper.config.edit_in_config_only"));
+        if (!checkModifyPermission(source, player) || !checkEditable(source, field)) {
             return 0;
         }
 
@@ -119,6 +119,42 @@ public class EasyHopperCommand {
                 ? BoolArgumentType.getBool(context, "value")
                 : (Object) IntegerArgumentType.getInteger(context, "value");
 
+        if (!writeConfig(source, field, player, newValue)) {
+            return 0;
+        }
+
+        source.sendSuccess(() -> Component.translatable(
+                "easyhopper.command.set_success", field.getName(), String.valueOf(newValue)), false);
+        return 1;
+    }
+
+    /**
+     * Console (player == null) is treated as a server-level authority.
+     *
+     * @return true if the player may modify the server config
+     */
+    private static boolean checkModifyPermission(CommandSourceStack source, ServerPlayer player) {
+        if (player != null && !PlayerUtil.hasPermissionToPushConfig(player)) {
+            source.sendFailure(Component.translatable("easyhopper.command.no_permission"));
+            return false;
+        }
+        return true;
+    }
+
+    private static boolean checkEditable(CommandSourceStack source, Field field) {
+        if (!field.getAnnotation(EasyConfig.class).canModifyInGame()) {
+            source.sendFailure(Component.translatable("easyhopper.config.edit_in_config_only"));
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * Persists a config value via deep copy, mirroring the config GUI path.
+     *
+     * @return true on success
+     */
+    private static boolean writeConfig(CommandSourceStack source, Field field, ServerPlayer player, Object newValue) {
         try {
             ModConfig config = ServerConfig.deepCopy(ServerConfig.INSTANCE);
             field.setAccessible(true);
@@ -132,18 +168,95 @@ public class EasyHopperCommand {
         } catch (Exception e) {
             Constants.LOG.error("Failed to modify config {} via command", field.getName(), e);
             source.sendFailure(Component.translatable("easyhopper.command.set_failed"));
-            return 0;
+            return false;
         }
 
-        source.sendSuccess(() -> Component.translatable(
-                "easyhopper.command.set_success", field.getName(), String.valueOf(newValue)), false);
         Constants.LOG.info(
                 "Config modified via /easyhopper by {}: {} = {}",
                 player != null ? player.getName().getString() : "console",
                 field.getName(),
                 newValue
         );
+        return true;
+    }
+
+    /**
+     * Resets one config entry to its default value, mirroring the config GUI path:
+     * permission check -> editability check -> deep copy -> set field -> save.
+     *
+     * @return 1 on success, 0 on failure
+     */
+    private static int resetConfigValue(CommandSourceStack source, Field field) {
+        ServerPlayer player = source.getPlayer();
+        if (!checkModifyPermission(source, player) || !checkEditable(source, field)) {
+            return 0;
+        }
+
+        Object defaultValue = defaultValueOf(field);
+        if (!writeConfig(source, field, player, defaultValue)) {
+            return 0;
+        }
+
+        source.sendSuccess(() -> Component.translatable(
+                "easyhopper.command.set_default_one", field.getName(), String.valueOf(defaultValue)), false);
         return 1;
+    }
+
+    /**
+     * Resets every in-game editable config entry to its default value.
+     * Entries marked canModifyInGame = false are skipped, matching the
+     * editability rules of "set <key> <value>".
+     *
+     * @return the number of reset entries on success, 0 on failure
+     */
+    private static int resetAllConfigValues(CommandSourceStack source) {
+        ServerPlayer player = source.getPlayer();
+        if (!checkModifyPermission(source, player)) {
+            return 0;
+        }
+
+        int count = 0;
+        try {
+            ModConfig config = ServerConfig.deepCopy(ServerConfig.INSTANCE);
+            for (Field field : configFields()) {
+                if (!field.getAnnotation(EasyConfig.class).canModifyInGame()) {
+                    continue;
+                }
+                field.setAccessible(true);
+                if (field.getType() == boolean.class) {
+                    field.setBoolean(config, field.getBoolean(DEFAULTS));
+                } else {
+                    field.setInt(config, field.getInt(DEFAULTS));
+                }
+                count++;
+            }
+            ServerConfig.INSTANCE = config;
+            ConfigManager.save(config);
+        } catch (Exception e) {
+            Constants.LOG.error("Failed to reset config to defaults via command", e);
+            source.sendFailure(Component.translatable("easyhopper.command.set_failed"));
+            return 0;
+        }
+
+        final int resetCount = count;
+        source.sendSuccess(() -> Component.translatable(
+                "easyhopper.command.set_default_all", resetCount), false);
+        Constants.LOG.info(
+                "Config reset to defaults via /easyhopper by {} ({} entries)",
+                player != null ? player.getName().getString() : "console",
+                resetCount
+        );
+        return resetCount;
+    }
+
+    private static Object defaultValueOf(Field field) {
+        try {
+            field.setAccessible(true);
+            return field.get(DEFAULTS);
+        } catch (Exception e) {
+            Constants.LOG.error("Failed to read default value of config {}", field.getName(), e);
+            return null;
+        }
     }
 
     private static Object readValue(Field field, ModConfig config) {

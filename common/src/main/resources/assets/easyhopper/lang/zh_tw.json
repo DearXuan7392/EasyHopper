@@ -19,6 +19,8 @@
   "easyhopper.command.get_value": "%s = %s",
   "easyhopper.command.unknown_key": "未知的設定項目：%s",
   "easyhopper.command.set_success": "設定已修改：%s = %s",
+  "easyhopper.command.set_default_one": "設定已還原預設：%s = %s",
+  "easyhopper.command.set_default_all": "已將 %s 個遊戲內可修改設定項還原為預設值",
   "easyhopper.command.set_failed": "修改設定失敗",
   "easyhopper.command.no_permission": "你沒有修改 EasyHopper 設定的權限",
   "easyhopper.HOPPER_TRANSFER_COOLDOWN": "漏斗冷卻時間",

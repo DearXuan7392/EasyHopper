@@ -19,6 +19,8 @@
   "easyhopper.command.get_value": "%s = %s",
   "easyhopper.command.unknown_key": "Неизвестный ключ конфигурации: %s",
   "easyhopper.command.set_success": "Конфигурация обновлена: %s = %s",
+  "easyhopper.command.set_default_one": "Конфигурация сброшена к значению по умолчанию: %s = %s",
+  "easyhopper.command.set_default_all": "Все настраиваемые в игре параметры сброшены к значениям по умолчанию (%s записей)",
   "easyhopper.command.set_failed": "Не удалось изменить конфигурацию",
   "easyhopper.command.no_permission": "У вас нет прав на изменение конфигурации EasyHopper",
   "easyhopper.HOPPER_TRANSFER_COOLDOWN": "Перезарядка передачи воронки",

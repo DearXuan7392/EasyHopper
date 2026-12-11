@@ -19,6 +19,8 @@
   "easyhopper.command.get_value": "%s = %s",
   "easyhopper.command.unknown_key": "Unbekannter Konfigurationsschlüssel: %s",
   "easyhopper.command.set_success": "Konfiguration aktualisiert: %s = %s",
+  "easyhopper.command.set_default_one": "Konfiguration auf Standard zurückgesetzt: %s = %s",
+  "easyhopper.command.set_default_all": "Alle im Spiel änderbaren Konfigurationen wurden auf den Standard zurückgesetzt (%s Einträge)",
   "easyhopper.command.set_failed": "Konfiguration konnte nicht geändert werden",
   "easyhopper.command.no_permission": "Du hast keine Berechtigung, die EasyHopper-Konfiguration zu ändern",
   "easyhopper.HOPPER_TRANSFER_COOLDOWN": "Trichter-Übertragungsabklingzeit",

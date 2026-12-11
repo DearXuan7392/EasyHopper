@@ -40,6 +40,8 @@
   "easyhopper.command.get_value": "%s = %s",
   "easyhopper.command.unknown_key": "Unknown configuration key: %s",
   "easyhopper.command.set_success": "Configuration updated: %s = %s",
+  "easyhopper.command.set_default_one": "Configuration reset to default: %s = %s",
+  "easyhopper.command.set_default_all": "All in-game editable configuration reset to default (%s entries)",
   "easyhopper.command.set_failed": "Failed to modify the configuration",
   "easyhopper.command.no_permission": "You do not have permission to modify the EasyHopper configuration"
 }

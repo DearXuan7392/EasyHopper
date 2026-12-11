@@ -19,6 +19,8 @@
   "easyhopper.command.get_value": "%s = %s",
   "easyhopper.command.unknown_key": "Clave de configuración desconocida: %s",
   "easyhopper.command.set_success": "Configuración actualizada: %s = %s",
+  "easyhopper.command.set_default_one": "Configuración restablecida a los valores predeterminados: %s = %s",
+  "easyhopper.command.set_default_all": "Se han restablecido a los valores predeterminados todas las opciones modificables en el juego (%s entradas)",
   "easyhopper.command.set_failed": "No se pudo modificar la configuración",
   "easyhopper.command.no_permission": "No tienes permiso para modificar la configuración de EasyHopper",
   "easyhopper.HOPPER_TRANSFER_COOLDOWN": "Tiempo de recarga de transferencia de la tolva",

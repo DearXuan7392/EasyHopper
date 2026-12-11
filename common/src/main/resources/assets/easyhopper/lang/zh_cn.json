@@ -21,6 +21,8 @@
   "easyhopper.command.get_value": "%s = %s",
   "easyhopper.command.unknown_key": "未知的配置项: %s",
   "easyhopper.command.set_success": "配置已修改: %s = %s",
+  "easyhopper.command.set_default_one": "配置已恢复默认: %s = %s",
+  "easyhopper.command.set_default_all": "已将 %s 个游戏内可修改配置项恢复为默认值",
   "easyhopper.command.set_failed": "修改配置失败",
   "easyhopper.command.no_permission": "你没有修改 EasyHopper 配置的权限",
 

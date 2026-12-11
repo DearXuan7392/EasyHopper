@@ -30,7 +30,7 @@
   "easyhopper.HOPPER_OUTPUT_COUNT": "漏斗單次輸出量",
   "easyhopper.HOPPER_OUTPUT_COUNT.tooltip": "控制漏斗每次輸出多少個物品",
   "easyhopper.HOPPER_FILTERING": "漏斗分類",
-  "easyhopper.HOPPER_FILTERING.tooltip": "若啟用，會占用漏斗的最後一格作為分類格，此漏斗將只允許與最後一格相同的物品通過",
+  "easyhopper.HOPPER_FILTERING.tooltip": "若啟用，會佔用漏斗的最後一格作為分類格，此漏斗將只允許與最後一格相同的物品通過",
   "easyhopper.HOPPER_BETTER_EXTRACT": "漏斗傳輸最佳化",
   "easyhopper.HOPPER_BETTER_EXTRACT.tooltip": "1. 當漏斗上方為容器或完整方塊時，漏斗將不再偵測掉落物\n2. 減少漏斗引發的容器更新次數",
   "easyhopper.HOPPER_BETTER_EXTRACT.disabled": "自 1.20.5 版本起，Mojang 已對漏斗程式碼進行最佳化，本功能已失效",

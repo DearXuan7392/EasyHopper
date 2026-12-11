@@ -28,12 +28,16 @@ loom {
             setConfigName('Fabric Client')
             ideConfigGenerated(true)
             runDir('runs/client')
+            // MC 26.3 原生库需要更大的栈保护页, 缺失时 jvm.dll 偶发 0xC0000005 (参考 PrismLauncher #6072)
+            vmArg "-XX:StackShadowPages=32"
         }
         server {
             server()
             setConfigName('Fabric Server')
             ideConfigGenerated(true)
             runDir('runs/server')
+            // MC 26.3 原生库需要更大的栈保护页, 缺失时 jvm.dll 偶发 0xC0000005 (参考 PrismLauncher #6072)
+            vmArg "-XX:StackShadowPages=32"
         }
     }
 }

@@ -47,16 +47,15 @@ When submitting an issue, please include:
 To enable the config GUI, you must install the following:
 
 - [Mod Menu](https://modrinth.com/mod/modmenu): Manages mods and adds a configuration button in the mod list.
-- **Either** [Cloth Config API](https://modrinth.com/mod/cloth-config) *(Recommended)* **or**
-  [YACL](https://modrinth.com/mod/yacl): Provides the graphical interface. If both are installed, Cloth Config API
+- Either **[Cloth Config API](https://modrinth.com/mod/cloth-config) (Recommended)** or **[YACL](https://modrinth.com/mod/yacl)**: Provides the graphical interface. If both are installed, Cloth Config API
   will be used by default.
 
 #### For NeoForge
 
 To enable the config GUI, install **either**:
 
-- [Cloth Config API](https://modrinth.com/mod/cloth-config) *(Recommended)* **or**
-  [YACL](https://modrinth.com/mod/yacl). If both are installed, Cloth Config API will be used by default.
+- Either **[Cloth Config API](https://modrinth.com/mod/cloth-config) (Recommended)** or **[YACL](https://modrinth.com/mod/yacl)**: Provides the graphical interface. If both are installed, Cloth Config API
+  will be used by default.
 
 ## Features
 

@@ -3,15 +3,6 @@ plugins {
     id 'net.neoforged.moddev'
 }
 
-dependencies {
-    implementation("maven.modrinth:yacl:${yacl_version}-fabric") {
-        transitive = false
-    }
-    implementation("maven.modrinth:cloth-config:${cloth_config_version}+fabric") {
-        transitive = false
-    }
-}
-
 neoForge {
     neoFormVersion = neo_form_version
     // 如果文件存在, 则自动启用 AccessTransformer

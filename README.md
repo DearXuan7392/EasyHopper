@@ -34,7 +34,7 @@ When submitting an issue, please include:
 
 - **Any Scenario:** You can directly edit `./config/easyhopper.yaml` in your game directory. Changes will take effect
   after re-entering the world.
-- **Singleplayer:** You can adjust configurations via the in-game GUI (requires graphical UI dependencies; see below).
+- **Singleplayer:** You can adjust configurations via the in-game GUI.
 - **LAN Host:** The host can freely modify configurations in-game.
 - **Dedicated Servers:** Players on a server (including non-host LAN players) can only modify configurations in-game if
   **Operator Modification** (`ALLOW_OP_MODIFY`) is enabled in the server config file AND the player has **Operator (OP)**
@@ -44,18 +44,13 @@ When submitting an issue, please include:
 
 #### For Fabric
 
-To enable the config GUI, you must install the following:
+To open the config GUI from the mod list, you must install:
 
 - [Mod Menu](https://modrinth.com/mod/modmenu): Manages mods and adds a configuration button in the mod list.
-- Either **[Cloth Config API](https://modrinth.com/mod/cloth-config) (Recommended)** or **[YACL](https://modrinth.com/mod/yacl)**: Provides the graphical interface. If both are installed, Cloth Config API
-  will be used by default.
 
 #### For NeoForge
 
-To enable the config GUI, install **either**:
-
-- Either **[Cloth Config API](https://modrinth.com/mod/cloth-config) (Recommended)** or **[YACL](https://modrinth.com/mod/yacl)**: Provides the graphical interface. If both are installed, Cloth Config API
-  will be used by default.
+No extra dependency is required; the configuration entry is available in the NeoForge mod list.
 
 ## Features
 

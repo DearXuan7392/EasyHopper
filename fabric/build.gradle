@@ -8,9 +8,7 @@ dependencies {
     implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
 
-    implementation "maven.modrinth:yacl:${yacl_version}-fabric"
     implementation "maven.modrinth:modmenu:${modmenu_version}"
-    implementation "maven.modrinth:cloth-config:${cloth_config_version}+fabric"
     include "org.yaml:snakeyaml:${project.snakeyaml_version}"
 
     // 仅 dev 运行时生效, 不进发布 jar 与 POM

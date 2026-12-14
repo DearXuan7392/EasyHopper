@@ -33,7 +33,7 @@ All modules use Mojang official mappings. A Fabric access widener / NeoForge acc
 
 ## Config & Optional Dependencies
 
-Config is YAML via SnakeYAML, bundled into both loader jars. The client config GUI is optional: Cloth Config (preferred) or YACL; Fabric additionally integrates Mod Menu. The mod must remain functional without any of these installed.
+Config is YAML via SnakeYAML, bundled into both loader jars. The client config GUI is a vanilla `Screen` implemented in `common` (no external config library); Fabric additionally integrates Mod Menu.
 
 ## Branches & Remotes
 

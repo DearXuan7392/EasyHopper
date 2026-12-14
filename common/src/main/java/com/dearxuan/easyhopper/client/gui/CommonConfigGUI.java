@@ -5,9 +5,7 @@ import com.dearxuan.easyhopper.config.ConfigManager;
 import com.dearxuan.easyhopper.config.ModConfig;
 import com.dearxuan.easyhopper.platform.Services;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
 
 public class CommonConfigGUI {
 
@@ -63,43 +61,6 @@ public class CommonConfigGUI {
             NetManager.setSyncCompleted(true);
         }
 
-        return createRealScreen(parentScreen);
-    }
-
-    public static Screen createRealScreen(Screen parentScreen) {
-        if (Services.PLATFORM.isModLoaded("cloth-config") || Services.PLATFORM.isModLoaded("cloth_config")) {
-            try {
-                return ClothConfigGUI.createScreen(parentScreen);
-            } catch (Throwable e) {
-                e.printStackTrace();
-            }
-        }
-
-        if (Services.PLATFORM.isModLoaded("yet_another_config_lib_v3") || Services.PLATFORM.isModLoaded("yacl")) {
-            try {
-                return YaclConfigGUI.createScreen(parentScreen);
-            } catch (Throwable e) {
-                e.printStackTrace();
-            }
-        }
-
-        showMissingConfigToast();
-        return null;
-    }
-
-    private static void showMissingConfigToast() {
-        try {
-            Minecraft client = Minecraft.getInstance();
-            if (client != null) {
-                SystemToast.addOrUpdate(
-                        client.gui.toastManager(),
-                        SystemToast.SystemToastId.PACK_LOAD_FAILURE,
-                        Component.translatable("easyhopper.toast.title"),
-                        Component.translatable("easyhopper.toast.description")
-                );
-            }
-        } catch (Throwable e) {
-            e.printStackTrace();
-        }
+        return new EasyHopperConfigScreen(parentScreen);
     }
 }

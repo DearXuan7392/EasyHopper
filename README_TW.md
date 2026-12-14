@@ -28,7 +28,7 @@ EasyHopper 在原版漏斗的基礎上提供分類功能，而無需引入任何
 ### 編輯權限
 
 * 在**任何情況**下，你都可以自遊戲目錄下的 `./config/easyhopper.yaml` 直接編輯內容，並於重新進入世界後生效。
-* 在**單人遊戲**中，你可以透過圖形介面來修改設定，但需要安裝對應的元件，請參閱後續說明。
+* 在**單人遊戲**中，你可以透過圖形介面來修改設定。
 * 在**區域網路連線**中，房主可以任意修改設定。
 * 在**伺服器**中（包含區域網路連線裡的其他玩家），只有在設定檔中啟用了**管理員修改**，且擁有**管理員**身份的情況下才能修改。
 
@@ -36,16 +36,13 @@ EasyHopper 在原版漏斗的基礎上提供分類功能，而無需引入任何
 
 #### 對於 Fabric
 
-想要顯示圖形介面，你必須首先下載下列模組：
+想要從模組列表開啟圖形介面，你必須首先下載下列模組：
 
 - [Mod Menu](https://modrinth.com/mod/modmenu)：用於管理模組，並新增設定按鈕。
-- 從 [Cloth Config API](https://modrinth.com/mod/cloth-config)（推薦）或 [YACL](https://modrinth.com/mod/yacl)
-  中任選一個下載，用於提供圖形介面。如果同時存在兩個模組，則優先使用 Cloth Config API。
 
 #### 對於 NeoForge
 
-- 從 [Cloth Config API](https://modrinth.com/mod/cloth-config)（推薦）或 [YACL](https://modrinth.com/mod/yacl)
-  中任選一個下載，用於提供圖形介面。如果同時存在兩個模組，則優先使用 Cloth Config API。
+無需額外依賴，設定入口由 NeoForge 模組列表提供。
 
 ## 功能
 

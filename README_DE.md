@@ -34,8 +34,7 @@ Bitte gib bei einer Fehlermeldung Folgendes an:
 
 - **Jedes Szenario:** Du kannst die Datei `./config/easyhopper.yaml` direkt in deinem Spielverzeichnis bearbeiten. Die
   Änderungen werden nach dem erneuten Betreten der Welt wirksam.
-- **Einzelspieler:** Du kannst die Einstellungen über die Benutzeroberfläche im Spiel anpassen (erfordert entsprechende
-  Abhängigkeiten für die Benutzeroberfläche, siehe unten).
+- **Einzelspieler:** Du kannst die Einstellungen über die Benutzeroberfläche im Spiel anpassen.
 - **LAN-Host:** Der Host kann die Konfiguration im Spiel frei anpassen.
 - **Dedicated Server:** Spieler auf einem Server (einschließlich anderer Spieler im LAN) können die Konfiguration im
   Spiel nur ändern, wenn **Operator-Änderungen** (`ALLOW_OP_MODIFY`) in der Konfigurationsdatei des Servers aktiviert
@@ -45,19 +44,13 @@ Bitte gib bei einer Fehlermeldung Folgendes an:
 
 #### Für Fabric
 
-Um das Konfigurationsmenü anzuzeigen, musst du Folgendes installieren:
+Um das Konfigurationsmenü aus der Modliste zu öffnen, musst du Folgendes installieren:
 
 - [Mod Menu](https://modrinth.com/mod/modmenu): Verwaltet Mods und fügt eine Konfigurationsschaltfläche in der Mod-Liste hinzu.
-- **Entweder** [Cloth Config API](https://modrinth.com/mod/cloth-config) *(Empfohlen)* **oder**
-  [YACL](https://modrinth.com/mod/yacl): Stellt die grafische Benutzeroberfläche bereit. Wenn beide installiert sind,
-  wird bevorzugt Cloth Config API verwendet.
 
 #### Für NeoForge
 
-Installiere **entweder**:
-
-- [Cloth Config API](https://modrinth.com/mod/cloth-config) *(Empfohlen)* **oder**
-  [YACL](https://modrinth.com/mod/yacl). Wenn beide installiert sind, wird bevorzugt Cloth Config API verwendet.
+Es ist keine zusätzliche Abhängigkeit erforderlich; der Konfigurationseintrag wird über die NeoForge-Modliste bereitgestellt.
 
 ## Funktionen
 

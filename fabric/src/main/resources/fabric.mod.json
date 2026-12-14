@@ -8,7 +8,8 @@
         "${mod_author}"
     ],
     "contact": {
-        "homepage": "https://github.com/DearXuan7392",
+        "homepage": "https://github.com/DearXuan7392/EasyHopper",
+        "issues": "https://github.com/DearXuan7392/EasyHopper/issues",
         "sources": "https://github.com/DearXuan7392/EasyHopper"
     },
     "license": "${license}",

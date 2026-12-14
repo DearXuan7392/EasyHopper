@@ -1,21 +1,19 @@
 {
   "easyhopper.title": "Easy Hopper",
-
   "modmenu.nameTranslation.easyhopper": "Easy Hopper",
   "modmenu.descriptionTranslation.easyhopper": "Change hopper cooldowns, or enable filtering, without adding new blocks",
-  "easyhopper.toast.title": "Cannot Open Config",
-  "easyhopper.toast.description": "Requires Cloth Config or YACL mod to be installed!",
   "easyhopper.config.edit_in_config_only": "This option can only be modified in the config file",
   "easyhopper.gui.server_config": "Server Config",
   "easyhopper.gui.local_config": "Local Config",
   "easyhopper.gui.notice.server_editable": "§a[Notice] Editing server configuration",
   "easyhopper.gui.notice.server_readonly": "§c[Notice] Viewing server configuration (Read-only)",
   "easyhopper.gui.notice.local": "§b[Notice] Editing local config file",
-  "easyhopper.gui.loading": "Loading",
-  "easyhopper.gui.loading_text": "Fetching data from server...",
+  "easyhopper.gui.cancel": "Cancel",
+  "easyhopper.gui.save": "Save",
+  "easyhopper.gui.reset_defaults": "Reset Defaults",
+  "easyhopper.gui.invalid_value": "Invalid value, allowed range %s ~ %s",
   "easyhopper.gui.notice.syncing": "Fetching latest config from server, please wait...",
   "easyhopper.gui.version_mismatch": "§e[Warning] Version mismatch: server version %s, client version %s. Some features may not work correctly.",
-
   "easyhopper.HOPPER_TRANSFER_COOLDOWN": "Hopper Transfer Cooldown",
   "easyhopper.HOPPER_TRANSFER_COOLDOWN.tooltip": "Controls the cooldown for item transfer by the hopper",
   "easyhopper.HOPPER_INPUT_COUNT": "Hopper Input Count",
@@ -35,7 +33,6 @@
   "easyhopper.HOPPER_MINECART_BETTER_EXTRACT.tooltip": "Adds a cooldown to the hopper minecart's search for dropped items",
   "easyhopper.ALLOW_OP_MODIFY": "Allow Operators to Modify Config",
   "easyhopper.ALLOW_OP_MODIFY.tooltip": "Whether to allow operators (OP) to modify configurations in-game; otherwise, modifications can only be made via the config file.",
-
   "easyhopper.command.get_header": "EasyHopper configuration:",
   "easyhopper.command.get_value": "%s = %s",
   "easyhopper.command.unknown_key": "Unknown configuration key: %s",

@@ -23,6 +23,7 @@ Relative block coords ``[rx,ry,rz]`` map to absolute
 Action kinds (``a``):
   item            pos, slot, item, count          -> item replace block ... container.slot
   cooldown        pos, value                      -> data modify ... TransferCooldown
+  config          key, value                      -> /easyhopper set (mid-test config change)
   clear           pos                             -> data remove block ... Items
   setblock        pos, id                         -> setblock (e.g. remove a chest)
   summon_item     at=[dx,dy,dz], item, count, nogravity   (floats relative to origin)
@@ -288,7 +289,8 @@ def setup_world(mc, world_name="EasyHopper Test"):
 
 # --------------------------------------------------------------------------- live display
 class Task:
-    def __init__(self, spec):
+    def __init__(self, spec, loader=None):
+        self.loader = loader
         self.id = spec["id"]
         self.title = spec.get("title", "")
         self.total = max((ev["tick"] for ev in spec.get("timeline", [])), default=0)
@@ -330,7 +332,8 @@ class Display:
             time.sleep(0.1)
 
     def _line(self, t):
-        name = f"{t.id:<4} {_pad(t.title, self.title_w)}"
+        pref = f"{t.loader:<9} " if t.loader else ""
+        name = f"{pref}{t.id:<11} {_pad(t.title, self.title_w)}"
         if t.status == "running":
             pct = (t.tick / t.total * 100) if t.total else 100.0
             w = 12
@@ -409,6 +412,12 @@ class Runner:
             placed += 1
         return placed, skipped
 
+    def clear_area(self, spec, origin):
+        # 原点随测试集/顺序变化，先清空区域内旧运行残留的方块（fill 可能洒落容器内容物，随后统一 kill）
+        sx, sy, sz = spec["space"]
+        x, y, z = origin
+        self.mc.cmd(f"fill {x} {y} {z} {x + sx - 1} {y + sy - 1} {z + sz - 1} air")
+
     def clear_containers(self, spec, origin):
         for blk in spec.get("blocks", []):
             base_id = blk["id"].partition("[")[0]
@@ -458,6 +467,10 @@ class Runner:
             mc.cmd("kill @e[type=item]")
         elif a == "kill_carts":
             mc.cmd("kill @e[type=hopper_minecart]")
+        elif a == "config":
+            v = act["value"]
+            val = str(v).lower() if isinstance(v, bool) else str(v)
+            mc.cmd(f"easyhopper set {act['key']} {val}")
         else:
             raise RuntimeError(f"unknown action {a}")
 
@@ -511,13 +524,14 @@ class Runner:
         })
         return ok
 
-    def run_test(self, spec, task):
+    def run_test(self, spec, task, barrier=None):
         origin = self.allocate(spec)
         ctx = {}
         logs = self.task_logs.setdefault(spec["id"], [])
         logs.append(f"=== {spec['id']} {spec.get('title','')} origin={origin} ===")
         self.mc.freeze()  # full freeze：time.step 才能按刻推进（冻结期命令/网络包照常处理）
-        # 先杀矿车再杀掉落物：矿车被杀会掉落其内容物
+        self.clear_area(spec, origin)
+        # 先杀矿车再杀掉落物：矿车被杀会掉落其内容物，清区域也可能洒落旧容器内容物
         self.mc.cmd("kill @e[type=hopper_minecart]")
         self.mc.cmd("kill @e[type=item]")
         self.set_config(spec)
@@ -542,6 +556,8 @@ class Runner:
                 task.passed, task.failed = passed, failed
             for act in ev.get("actions", []):
                 self.do_action(act, origin, ctx)
+            if barrier is not None:
+                barrier.wait(timeout=600)  # 双端同步：两端都完成本事件才继续
         self.test_summary.append({
             "id": spec["id"], "title": spec.get("title", ""),
             "checks": passed + failed, "passed": passed, "failed": failed,
@@ -613,3 +629,92 @@ class Runner:
                 print(f"{'刻':>5}  {'检查':<22}{'期望':<30}{'实际':<30}")
                 for c in fails:
                     print(f"{c['tick']:>5}  {c['check']:<22}{c['expected']:<30}{c['actual']:<30}")
+
+
+def run_dual(runners, specs):
+    """双端同步执行：各端并行推进同一 SPEC 时间线，每个事件边界互等
+    （两端都检测完毕后才继续下一刻）。任一端客户端退出即中止整轮，
+    剩余测试标记为未执行。各端 world 冻结静止，互不影响。"""
+    tasks = {}
+    flat = []
+    for spec in specs:
+        for loader, _runner in runners.items():
+            t = Task(spec, loader)
+            tasks[(loader, spec["id"])] = t
+            flat.append(t)
+    display = Display(flat)
+    display.start()
+    aborted = False
+    try:
+        for spec in specs:
+            if aborted:
+                for loader, runner in runners.items():
+                    task = tasks[(loader, spec["id"])]
+                    task.status = "error"
+                    task.error = "未执行：客户端已退出"
+                    runner.test_summary.append({
+                        "id": spec["id"], "title": spec.get("title", ""),
+                        "checks": 0, "passed": 0, "failed": -1, "ticks": 0,
+                        "origin_x": None, "error": "未执行：客户端已退出",
+                    })
+                continue
+            barrier = threading.Barrier(len(runners))
+            errs = []
+
+            def worker(loader, runner):
+                task = tasks[(loader, spec["id"])]
+                try:
+                    runner.run_test(spec, task, barrier)
+                except GameLostError as e:
+                    errs.append(e)
+                    runner.game_lost = str(e)
+                    task.status = "error"
+                    task.error = "客户端已退出"
+                    runner.task_logs.setdefault(spec["id"], []).append(
+                        f"{spec['id']} GAME LOST: {e}")
+                    runner.test_summary.append({
+                        "id": spec["id"], "title": spec.get("title", ""),
+                        "checks": task.passed + task.failed, "passed": task.passed,
+                        "failed": -1, "ticks": task.tick, "origin_x": None, "error": str(e),
+                    })
+                    barrier.abort()
+                except threading.BrokenBarrierError:
+                    errs.append(GameLostError("同步中断：另一端客户端已退出"))
+                    task.status = "error"
+                    task.error = "另一客户端已退出"
+                    runner.test_summary.append({
+                        "id": spec["id"], "title": spec.get("title", ""),
+                        "checks": task.passed + task.failed, "passed": task.passed,
+                        "failed": -1, "ticks": task.tick, "origin_x": None,
+                        "error": "另一客户端已退出",
+                    })
+                except Exception as e:  # noqa
+                    errs.append(e)
+                    task.status = "error"
+                    task.error = str(e)
+                    runner.task_logs.setdefault(spec["id"], []).append(
+                        f"{spec['id']} EXCEPTION: {e}")
+                    runner.test_summary.append({
+                        "id": spec["id"], "title": spec.get("title", ""),
+                        "checks": task.passed + task.failed, "passed": task.passed,
+                        "failed": -1, "ticks": task.tick, "origin_x": None, "error": str(e),
+                    })
+                    barrier.abort()
+
+            threads = [threading.Thread(target=worker, args=(l, r), daemon=True)
+                       for l, r in runners.items()]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join()
+            if errs:
+                aborted = True
+        # 收尾清理（与单端一致）：矿车被杀会掉落内容物，故先矿车后掉落物
+        for runner in runners.values():
+            try:
+                runner.mc.cmd("kill @e[type=hopper_minecart]")
+                runner.mc.cmd("kill @e[type=item]")
+            except Exception:
+                pass
+    finally:
+        display.stop()

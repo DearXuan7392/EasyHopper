@@ -14,8 +14,6 @@ public class FabricClientEntryPoint implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        CommonClientEntryPoint.init();
-
         // 1. 客户端连接建立时 (进入 Play 阶段前), 注册配置同步接收器
         ClientPlayConnectionEvents.INIT.register((handler, client) -> {
             ClientPlayNetworking.registerReceiver(ConfigSyncPayload.TYPE, (payload, context) -> {

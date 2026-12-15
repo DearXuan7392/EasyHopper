@@ -8,8 +8,6 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
-import java.util.Objects;
-
 public record ConfigSyncPayload(String modVersion, String jsonConfig, boolean hasPermission) implements CustomPacketPayload {
 
     public static final Type<ConfigSyncPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath(Constants.MOD_ID, "config_sync"));
@@ -43,13 +41,6 @@ public record ConfigSyncPayload(String modVersion, String jsonConfig, boolean ha
         buf.writeUtf(this.modVersion);
         buf.writeUtf(this.jsonConfig);
         buf.writeBoolean(this.hasPermission);
-    }
-
-    /**
-     * 对端携带的 mod 版本是否与当前端一致
-     */
-    public boolean versionMatches() {
-        return Objects.equals(this.modVersion, Services.PLATFORM.getModVersion());
     }
 
     public ModConfig toConfig() {

@@ -7,7 +7,6 @@ import com.dearxuan.easyhopper.config.ConfigSyncPayload;
 import com.dearxuan.easyhopper.config.ModConfig;
 import com.dearxuan.easyhopper.platform.Services;
 import com.dearxuan.easyhopper.server.config.ServerConfig;
-import com.google.gson.Gson;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
 
@@ -15,7 +14,6 @@ import java.util.Objects;
 
 public class NetManager {
 
-    private static final Gson GSON = new Gson();
     private static boolean hasPermission = false;
 
     // 服务端与本端 mod 版本是否一致
@@ -38,7 +36,7 @@ public class NetManager {
     }
 
     public static ModConfig loadConfigFromServer() {
-        return deepCopy(ServerConfig.INSTANCE);
+        return ServerConfig.deepCopy(ServerConfig.INSTANCE);
     }
 
     public static boolean pushConfigToServer(ModConfig config) {
@@ -101,14 +99,10 @@ public class NetManager {
 
     public static void clearCache() {
         ModConfig config = ConfigManager.load();
-        ServerConfig.INSTANCE = deepCopy(config);
+        ServerConfig.INSTANCE = ServerConfig.deepCopy(config);
         NetManager.hasPermission = false;
         NetManager.syncCompleted = false;
         NetManager.versionMismatch = false;
         NetManager.serverModVersion = "";
-    }
-
-    public static ModConfig deepCopy(ModConfig original) {
-        return GSON.fromJson(GSON.toJson(original), ModConfig.class);
     }
 }

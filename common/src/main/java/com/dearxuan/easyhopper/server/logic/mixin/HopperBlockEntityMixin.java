@@ -104,39 +104,38 @@ public abstract class HopperBlockEntityMixin extends RandomizableContainerBlockE
         if (level.isClientSide()) {
             cir.setReturnValue(false);
             return;
-        } else {
-            IHopperBlockEntityMixin iHopperBlockEntity = (IHopperBlockEntityMixin) entity;
-            if (!iHopperBlockEntity.invokeIsOnCooldown() && (Boolean)state.getValue(HopperBlock.ENABLED)) {
-                boolean changed = false;
-                int inputTimes = 0, outputTimes = 0;
-                while (outputTimes++ < ServerConfig.INSTANCE.HOPPER_OUTPUT_COUNT && !entity.isEmpty()) {
-                    boolean ejected = ejectItems(level, pos, entity);
-                    changed |= ejected;
-                    if (!ejected) {
-                        break;
-                    }
-                }
+        }
 
-                while (inputTimes++ < ServerConfig.INSTANCE.HOPPER_INPUT_COUNT && !iHopperBlockEntity.invokeInventoryFull()) {
-                    boolean sucked = action.getAsBoolean();
-                    changed |= sucked;
-                    if (!sucked) {
-                        break;
-                    }
-                }
-
-                if (changed || ServerConfig.INSTANCE.HOPPER_EXTRACT_COOLDOWN) {
-                    iHopperBlockEntity.invokeSetCooldown(8);
-                    if (changed) {
-                        setChanged(level, pos, state);
-                    }
-                    cir.setReturnValue(true);
-                    return;
+        IHopperBlockEntityMixin hopper = (IHopperBlockEntityMixin) entity;
+        if (!hopper.invokeIsOnCooldown() && state.getValue(HopperBlock.ENABLED)) {
+            boolean changed = false;
+            int inputTimes = 0, outputTimes = 0;
+            while (outputTimes++ < ServerConfig.INSTANCE.HOPPER_OUTPUT_COUNT && !entity.isEmpty()) {
+                boolean ejected = ejectItems(level, pos, entity);
+                changed |= ejected;
+                if (!ejected) {
+                    break;
                 }
             }
-            cir.setReturnValue(false);
-            return;
+
+            while (inputTimes++ < ServerConfig.INSTANCE.HOPPER_INPUT_COUNT && !hopper.invokeInventoryFull()) {
+                boolean sucked = action.getAsBoolean();
+                changed |= sucked;
+                if (!sucked) {
+                    break;
+                }
+            }
+
+            if (changed || ServerConfig.INSTANCE.HOPPER_EXTRACT_COOLDOWN) {
+                hopper.invokeSetCooldown(8);
+                if (changed) {
+                    setChanged(level, pos, state);
+                }
+                cir.setReturnValue(true);
+                return;
+            }
         }
+        cir.setReturnValue(false);
     }
 
     /**

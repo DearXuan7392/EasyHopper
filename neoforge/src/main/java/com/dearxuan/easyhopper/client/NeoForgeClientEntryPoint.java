@@ -23,8 +23,6 @@ public class NeoForgeClientEntryPoint {
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
-        CommonClientEntryPoint.init();
-
         // 监听客户端登录事件, 确保集成服务器配置已加载
         NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingIn.class, e -> {
             // 单人世界 (集成服务器): 确保服务端配置已从文件加载

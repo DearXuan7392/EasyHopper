@@ -40,17 +40,14 @@ When submitting an issue, please include:
   **Operator Modification** (`ALLOW_OP_MODIFY`) is enabled in the server config file AND the player has **Operator (OP)**
   permissions.
 
-### Graphical UI Dependencies
+### Graphical UI
 
-#### For Fabric
+EasyHopper does not provide a keybind for opening the configuration screen. On Fabric, you must first install
+[Mod Menu](https://modrinth.com/mod/modmenu) to access the configuration screen.
 
-To open the config GUI from the mod list, you must install:
-
-- [Mod Menu](https://modrinth.com/mod/modmenu): Manages mods and adds a configuration button in the mod list.
-
-#### For NeoForge
-
-No extra dependency is required; the configuration entry is available in the NeoForge mod list.
+On versions `<= v3.1`, you must first install either [Cloth Config API](https://modrinth.com/mod/cloth-config) or
+[YACL](https://modrinth.com/mod/yacl) to provide the graphical interface, otherwise you can only edit the
+configuration file.
 
 ## Features
 
@@ -71,10 +68,10 @@ Uses the 5th (last) slot of a hopper as a filter slot. Only items matching the i
 in or output. If an invalid item is manually placed into the hopper, it remains in place, but other hoppers below can
 still pull items out.
 
-### Performance Optimization (`<= 1.20.4`)
+### Performance Optimization (`<= mc1.20.4`)
 
 Disables dropped item entity checks when a hopper is positioned directly below a full-cube block or container, reducing
 server tick lag.
 
-> **Note:** Starting from version `1.20.5`, Mojang natively integrated this optimization into vanilla Minecraft code,
+> **Note:** Starting from version `mc1.20.5`, Mojang natively integrated this optimization into vanilla Minecraft code,
 > making this option no longer necessary for newer versions.

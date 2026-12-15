@@ -40,17 +40,15 @@ Bitte gib bei einer Fehlermeldung Folgendes an:
   Spiel nur ändern, wenn **Operator-Änderungen** (`ALLOW_OP_MODIFY`) in der Konfigurationsdatei des Servers aktiviert
   sind UND der Spieler über **Operator-Rechte (OP)** verfügt.
 
-### Abhängigkeiten für die grafische Benutzeroberfläche (GUI)
+### Grafische Benutzeroberfläche
 
-#### Für Fabric
+EasyHopper stellt selbst keine Tastenkombination zum Öffnen des Konfigurationsbildschirms bereit. Auf Fabric musst du
+zunächst [Mod Menu](https://modrinth.com/mod/modmenu) installieren, um auf den Konfigurationsbildschirm zugreifen zu
+können.
 
-Um das Konfigurationsmenü aus der Modliste zu öffnen, musst du Folgendes installieren:
-
-- [Mod Menu](https://modrinth.com/mod/modmenu): Verwaltet Mods und fügt eine Konfigurationsschaltfläche in der Mod-Liste hinzu.
-
-#### Für NeoForge
-
-Es ist keine zusätzliche Abhängigkeit erforderlich; der Konfigurationseintrag wird über die NeoForge-Modliste bereitgestellt.
+Bei Versionen `<= v3.1` musst du zunächst [Cloth Config API](https://modrinth.com/mod/cloth-config) oder
+[YACL](https://modrinth.com/mod/yacl) (eines von beiden) installieren, um die grafische Benutzeroberfläche
+bereitzustellen; andernfalls kannst du die Konfiguration nur in der Konfigurationsdatei ändern.
 
 ## Funktionen
 
@@ -71,10 +69,10 @@ Verwendet den 5. (letzten) Slot eines Trichters als Filter-Slot. Nur Gegenständ
 den Trichter gelangen oder ausgegeben werden. Wenn ein Spieler manuell einen falschen Gegenstand hineinlegt, bleibt
 dieser im Trichter liegen, aber darunter liegende Trichter können weiterhin Gegenstände absaugen.
 
-### Leistungsoptimierung (`<= 1.20.4`)
+### Leistungsoptimierung (`<= mc1.20.4`)
 
 Deaktiviert die Überprüfung auf herumliegende Gegenstände, wenn sich direkt über dem Trichter ein vollständiger Block oder ein
 Behälter befindet, um die Serverleistung zu verbessern.
 
-> **Hinweis:** Ab Version `1.20.5` hat Mojang diese Optimierung nativ in den Minecraft-Code integriert, weshalb diese
+> **Hinweis:** Ab Version `mc1.20.5` hat Mojang diese Optimierung nativ in den Minecraft-Code integriert, weshalb diese
 > Option in neueren Versionen nicht mehr erforderlich ist.

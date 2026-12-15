@@ -2,6 +2,9 @@ package com.dearxuan.easyhopper.server.logic.mixin;
 
 import com.dearxuan.easyhopper.server.config.ServerConfig;
 import com.dearxuan.easyhopper.server.logic.impl.IHopperBlockEntityImpl;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -23,7 +26,6 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.function.BooleanSupplier;
@@ -63,7 +65,7 @@ public abstract class HopperBlockEntityMixin extends RandomizableContainerBlockE
             at = @At(value = "HEAD", ordinal = 0),
             argsOnly = true
     )
-    private int injectTryMoveItems(int value) {
+    private int modifySetCooldown(int value) {
         if (value > 0) {
             return value - HopperBlockEntity.MOVE_ITEM_SPEED + ServerConfig.INSTANCE.HOPPER_TRANSFER_COOLDOWN;
         } else {
@@ -74,6 +76,10 @@ public abstract class HopperBlockEntityMixin extends RandomizableContainerBlockE
     /**
      * inject to the tryMoveItems method,
      * to transfer more items at once
+     *
+     * Both loops stop at the first failure: within the same tick the hopper and
+     * the neighbour containers cannot change, so retrying a failed transfer can
+     * never succeed and would only repeat container/entity lookups.
      *
      * @param level       the world
      * @param pos         the position of the hopper
@@ -104,16 +110,26 @@ public abstract class HopperBlockEntityMixin extends RandomizableContainerBlockE
                 boolean changed = false;
                 int inputTimes = 0, outputTimes = 0;
                 while (outputTimes++ < ServerConfig.INSTANCE.HOPPER_OUTPUT_COUNT && !entity.isEmpty()) {
-                    changed |= ejectItems(level, pos, entity);
+                    boolean ejected = ejectItems(level, pos, entity);
+                    changed |= ejected;
+                    if (!ejected) {
+                        break;
+                    }
                 }
 
                 while (inputTimes++ < ServerConfig.INSTANCE.HOPPER_INPUT_COUNT && !iHopperBlockEntity.invokeInventoryFull()) {
-                    changed |= action.getAsBoolean();
+                    boolean sucked = action.getAsBoolean();
+                    changed |= sucked;
+                    if (!sucked) {
+                        break;
+                    }
                 }
 
                 if (changed || ServerConfig.INSTANCE.HOPPER_EXTRACT_COOLDOWN) {
                     iHopperBlockEntity.invokeSetCooldown(8);
-                    setChanged(level, pos, state);
+                    if (changed) {
+                        setChanged(level, pos, state);
+                    }
                     cir.setReturnValue(true);
                     return;
                 }
@@ -123,76 +139,74 @@ public abstract class HopperBlockEntityMixin extends RandomizableContainerBlockE
         }
     }
 
-    @Redirect(
+    /**
+     * Modify the item read from the source container when taking items in,
+     * to make the last slot of another hopper treated as empty while filtering
+     */
+    @ModifyExpressionValue(
             method = "tryTakeInItemFromSlot",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/Container;getItem(I)Lnet/minecraft/world/item/ItemStack;")
     )
-    private static ItemStack redirectGetItemFromSlot(
-            Container instance,
-            int slot
+    private static ItemStack modifyGetItemFromSlot(
+            ItemStack original,
+            @Local(argsOnly = true) Container container,
+            @Local(argsOnly = true) int slot
     ) {
-        if (ServerConfig.INSTANCE.HOPPER_FILTERING && instance instanceof HopperBlockEntity && slot == 4) {
+        if (ServerConfig.INSTANCE.HOPPER_FILTERING && container instanceof HopperBlockEntity && slot == 4) {
             return ItemStack.EMPTY;
-        } else {
-            return instance.getItem(slot);
         }
+        return original;
     }
 
     /**
-     * Redirect the getContainerSize method when try to output items,
-     * to make the hopper only eject first 4 items
-     *
-     * @param instance the hopper block entity
-     * @return the container size minus 1 if the hopper is classified else the container size
+     * Modify the container size when ejecting items,
+     * to make the hopper only eject first 4 items while filtering
      */
-    @Redirect(
+    @ModifyExpressionValue(
             method = "ejectItems",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/entity/HopperBlockEntity;getContainerSize()I")
     )
-    private static int redirectGetContainerSize1(
-            HopperBlockEntity instance
+    private static int modifyEjectContainerSize(
+            int original,
+            @Local(argsOnly = true) HopperBlockEntity self
     ) {
-        return ((IHopperBlockEntityImpl) instance).getContainerSizeAfterClassification();
+        return ((IHopperBlockEntityImpl) self).getContainerSizeAfterClassification();
     }
 
     /**
-     * Redirect the getContainerSize method when try to input items,
-     * to make the hopper only accept first 4 items
-     *
-     * @param instance the hopper block entity
-     * @return the container size minus 1 if the hopper is classified else the container size
+     * Modify the container size when items are put into a hopper,
+     * to make the hopper only accept first 4 items while filtering
      */
-    @Redirect(
+    @ModifyExpressionValue(
             method = "addItem(Lnet/minecraft/world/Container;Lnet/minecraft/world/Container;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/core/Direction;)Lnet/minecraft/world/item/ItemStack;",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/Container;getContainerSize()I")
     )
-    private static int redirectGetContainerSize2(
-            Container instance
+    private static int modifyAddItemContainerSize(
+            int original,
+            // addItem has two Container params (from, container), so pick the second one
+            @Local(argsOnly = true, ordinal = 1) Container container
     ) {
-        if (instance instanceof HopperBlockEntity) {
-            return ((IHopperBlockEntityImpl) instance).getContainerSizeAfterClassification();
-        } else {
-            return instance.getContainerSize();
+        if (container instanceof HopperBlockEntity) {
+            return ((IHopperBlockEntityImpl) container).getContainerSizeAfterClassification();
         }
+        return original;
     }
 
     /**
-     * Redirect the isEmpty method,
-     * if this item differs from the classified item,
+     * Modify the isEmpty check when ejecting items,
+     * if an item differs from the classified item,
      * it is treated as empty to avoid being transferred
-     *
-     * @param instance the item stack
-     * @return true if the item stack is empty or differs from the classified item
      */
-    @Redirect(
+    @WrapOperation(
             method = "ejectItems",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;isEmpty()Z")
     )
-    private static boolean redirectIsEmpty(
+    private static boolean wrapEjectIsEmpty(
             ItemStack instance,
-            @Local(argsOnly = true) HopperBlockEntity hopperBlockEntity
+            Operation<Boolean> original,
+            @Local(argsOnly = true) HopperBlockEntity self
     ) {
-        return instance.isEmpty() || !((IHopperBlockEntityImpl) hopperBlockEntity).canTransferItem(instance);
+        return original.call(instance) || !((IHopperBlockEntityImpl) self).canTransferItem(instance);
     }
 
     /**

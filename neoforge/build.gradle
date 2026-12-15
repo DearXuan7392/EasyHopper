@@ -42,6 +42,11 @@ neoForge {
             server()
             this.file("runs/server").createParentDirectories()
             gameDirectory = this.mkdir(this.file("runs/server"))
+            // auto_test/test_server_control.py 双服务端并发时经 -PmctestServerPort 指定
+            // MCTest 控制端口 (默认 25598, 无环境变量入口)
+            if (project.hasProperty('mctestServerPort')) {
+                systemProperty('mctest.serverPort', project.property('mctestServerPort'))
+            }
         }
     }
     mods {

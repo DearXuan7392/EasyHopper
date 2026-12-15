@@ -36,6 +36,11 @@ loom {
             runDir('runs/server')
             // MC 26.3 原生库需要更大的栈保护页, 缺失时 jvm.dll 偶发 0xC0000005 (参考 PrismLauncher #6072)
             vmArg "-XX:StackShadowPages=32"
+            // auto_test/test_server_control.py 双服务端并发时经 -PmctestServerPort 指定
+            // MCTest 控制端口 (默认 25598, 无环境变量入口)
+            if (project.hasProperty('mctestServerPort')) {
+                vmArg "-Dmctest.serverPort=${project.property('mctestServerPort')}"
+            }
         }
     }
 }

@@ -5,7 +5,7 @@
 # 段与 tick 范围（失败明细按刻定位到段）：
 #   T   0-67:    冷却 8/1/20 × 先 IN8/OUT4 再 IN4/OUT8（输出隔离段）
 #   C1  68-198:  关分类 cd1/16/16：格子逻辑（粉出/块入落槽）+ 满箱1728排空
-#   C2  199-329: 开分类 同上：槽4恒空/锁定、k=3无空格拒收、过滤器切换、块正常进出
+#   C2  199-329: 开分类 同上：空分类格放行异种物品(槽0泥土整组,槽4恒空)、k=3无空格拒收、过滤器切换、块正常进出
 #   A1  330-386: 默认配置：非连续源槽 0/13/26 逐槽吸入顺序 + 底箱有序落槽
 #   A2  387-402: 漏斗每格可吸 k=0..4 + 5格全满不吸（底箱铺满石头）
 #   A4  403-440: 输出节奏（8刻1个）+ 顶开放吸整组掉落物实体64
@@ -17,6 +17,7 @@ H = [0, 1, 0]
 A = [0, 2, 0]
 RB = "redstone_block"
 RS = "redstone"
+DIRT = "dirt"
 FULL = {i: (RB, 64) for i in range(27)}
 STONE_FULL = {i: ("stone", 64) for i in range(27)}
 
@@ -78,6 +79,23 @@ def c1_expect_k(k):
     return [{"e": "container", "pos": H, "items": {0: (RB, 16)}},
             {"e": "container", "pos": B, "items": {0: (RB, 64), 1: (RS, k + 1)}},
             {"e": "container", "pos": A, "items": {0: (RB, 48)}}]
+
+
+def setup_mixed():
+    return clear_all() + [
+        {"a": "item", "pos": A, "slot": 0, "item": DIRT, "count": 64},
+    ] + [
+        {"a": "item", "pos": A, "slot": i, "item": RB, "count": 64} for i in range(1, 27)
+    ] + [{"a": "cooldown", "pos": H, "value": 0}]
+
+
+def expect_batches_mixed(a0, b0):
+    a = {i: (RB, 64) for i in range(1, 27)}
+    if a0:
+        a[0] = (DIRT, a0)
+    return [{"e": "container", "pos": A, "items": a},
+            {"e": "container", "pos": H, "items": {0: (DIRT, 16)}},
+            {"e": "container", "pos": B, "items": {0: (DIRT, b0)} if b0 else {}}]
 
 
 def c2_setup_k(k):
@@ -203,11 +221,11 @@ SPEC = {
             {"e": "item_entities", "count": 0},
         ], "actions": [cfg("HOPPER_FILTERING", True)]},
         # ---- C2 段：开分类，格子逻辑 + 满箱排空 ----
-        {"tick": 199, "actions": setup_full()},
-        {"tick": 200, "expect": expect_batches(48, 0)},
-        {"tick": 201, "expect": expect_batches(32, 16)},
-        {"tick": 202, "expect": expect_batches(16, 32)},
-        {"tick": 203, "expect": expect_batches(0, 48), "actions": c2_setup_k(0)},
+        {"tick": 199, "actions": setup_mixed()},
+        {"tick": 200, "expect": expect_batches_mixed(48, 0)},
+        {"tick": 201, "expect": expect_batches_mixed(32, 16)},
+        {"tick": 202, "expect": expect_batches_mixed(16, 32)},
+        {"tick": 203, "expect": expect_batches_mixed(0, 48), "actions": c2_setup_k(0)},
         {"tick": 204, "expect": c2_expect_k(0), "actions": c2_setup_k(1)},
         {"tick": 205, "expect": c2_expect_k(1), "actions": c2_setup_k(2)},
         {"tick": 206, "expect": c2_expect_k(2), "actions": c2_setup_k(3)},

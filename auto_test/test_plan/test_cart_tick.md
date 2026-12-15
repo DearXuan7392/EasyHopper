@@ -1,9 +1,9 @@
 # CART_TICK — 矿车每刻吸 1 个掉落物实体
 
-- 代码：`auto_test/test_cart_tick.py`（原 A3）
+- 代码：`auto_test/test_cart_tick.py`
 - 配置：默认时序（`HOPPER_TRANSFER_COOLDOWN=8`、输入/输出 1、分类关）+ **矿车冷却 1**（`HOPPER_MINECART_TRANSFER_COOLDOWN=1`）。
 - 布局：space `[1,4,1]`，仅铁轨 `[0,0,0]`；矿车召唤在铁轨上方 1 格，step20 落定后读实测 `cartY`。
-- 物品：4 个 NoGravity 掉落物（redstone / dirt / cobblestone / sand，相对矿车 x/z 各 ±0.2、y=cartY+1.5），固定在矿车吸入框内（y∈[cartY+0.6875, cartY+2]，x/z 各 ±0.5）。
+- 物品：4 个 NoGravity 掉落物（redstone / dirt / cobblestone / sand，相对矿车 x/z 偏移 ≤0.2、y=cartY+1.5），固定在矿车吸入框内（y∈[cartY+0.6875, cartY+2]，x/z 各 ±0.5）。
 
 ## 时间线
 
@@ -18,6 +18,6 @@
 
 ## 机制与要点
 
-- 矿车 Mixin 门控整个 tick：冷却 1 = 每刻放行一次，每次吸 1 个**实体**（整组入箱）。
+- 矿车冷却只节流吸取（矿车物理照常运行）：冷却 1 = 每刻放行一次，每次吸 1 个**实体**（整组入箱）。
 - 吸入顺序不定（4 种异种物品），只断言数量，不断言槽位映射。
 - `cart_count` 用 `data get entity @e[type=hopper_minecart,sort=nearest,limit=1] Items` 读取（世界内需保证无其他矿车，框架每测试开始统一 kill）。

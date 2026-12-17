@@ -3,11 +3,19 @@
 与 run_all.py 的单人世界测试互补: 本脚本为每个加载器独立启动一套
 "专用服务端 + 客户端", 客户端经 Direct Connection 连接到各自服务端, 验证:
 
-  1. 管理员(OP): 玩家可用 /easyhopper set 修改服务端配置, 且修改真实生效
+  1. 服务端后台指令无需权限: 玩家处于非 OP 状态时, 控制台(ConsoleSource,
+     player==null)执行 /easyhopper set 仍成功且 get 确认生效 —— 证明指令直通
+     服务端并绕过玩家权限校验;
+  2. 管理员(OP): 玩家可用 /easyhopper set 修改服务端配置, 且修改真实生效
      (控制台 get 确认);
-  2. 非管理员: /easyhopper set 被拒绝(收到无权限提示), 服务端配置保持不变;
-  3. 修改生效: 漏斗 slot0 放 1 个红石粉、分类格 slot4 放 1 个红石块,
+  3. 非管理员: /easyhopper set 被拒绝(收到无权限提示), 服务端配置保持不变;
+  4. 图形界面权限(共用校验): OP 玩家配置界面控件可编辑、非 OP 玩家只读; 与指令
+     路径权限结论对照一致, 证明两条路径共用 PlayerUtil.hasPermissionToPushConfig;
+  5. 修改生效: 漏斗 slot0 放 1 个红石粉、分类格 slot4 放 1 个红石块,
      服务端冻结步进 60 刻后下方箱子无输出(分类过滤拦截非匹配物品)。
+
+局域网(LAN)场景(房主可改/其他玩家无权限)由 run_lan_test.py 单独覆盖, 因需
+"单人世界 + /publish + 第二客户端 connect" 的独立进程编排。
 
 用法:
     python auto_test/run_server_control.py                  # fabric + neoforge 并行
@@ -96,6 +104,14 @@ HOPPER_TRANSFER_COOLDOWN: 8
 SET_SUCCESS_MARKERS = ("Configuration updated", "配置已修改")
 NO_PERMISSION_MARKERS = ("You do not have permission to modify the EasyHopper configuration",
                          "你没有修改 EasyHopper 配置的权限")
+
+# 配置界面(GUI)权限态的可观察信号。notice 为纯文本绘制, 不在 snapshot 控件树里,
+# 故以配置行的 CycleButton.active 为准: editable = hasPermission && sync完成 && 可游戏内改。
+# snapshot 的 widget 中, CycleButton 的 type="cycle", text 为该行的本地化名称,
+# active 字段来自 Button.isActive()。无权限时所有 cycle 均不可用视为只读。
+GUI_CONFIG_SCREEN_SIMPLE = "EasyHopperConfigScreen"
+GUI_FILTERING_LABELS = ("hopper filtering", "漏斗分类", "漏斗过滤")  # en_us / zh_cn / 其它
+GUI_CYCLE_TYPE = "cycle"
 
 # server.properties 统一 patch: 独立超平坦世界, 不随空场暂停, 和平创造
 SERVER_PROPS_PATCH = {
@@ -342,6 +358,161 @@ def ensure_op(srv, name, want, checks, phase, desc_prefix):
     raise RuntimeError(f"无法把玩家 {name} 的 OP 状态设为 {want}")
 
 
+def run_command_delivery_phase(cli, srv, checks):
+    """命令架构(需求4): 注册在服务端, 自动下发客户端并支持补全。
+
+    - 服务端控制台可执行 -> 命令注册在服务端 dispatcher(而非客户端);
+    - 客户端聊天框 tab 补全出配置键 -> 命令树经原版同步下发到客户端。
+    补全依赖客户端命令树, 是"下发"的可观察证据; key 建议来自源码 SUGGEST_KEYS。
+    """
+    ok, out = srv_cmd(srv, "easyhopper get HOPPER_TRANSFER_COOLDOWN")
+    checks.add("命令架构", "服务端控制台可执行 /easyhopper (命令注册在服务端)",
+               "输出含 HOPPER_TRANSFER_COOLDOWN", out.strip() or "(无输出)",
+               ok and "HOPPER_TRANSFER_COOLDOWN" in out)
+
+    # 客户端 tab 补全: 打开聊天 -> 输入唯一前缀 -> tab -> 读输入框文本。
+    # 用 HOPPER_TRANSFER_ 前缀确保补全唯一(仅 HOPPER_TRANSFER_COOLDOWN), 规避多候选循环。
+    try:
+        cli.call("key", key="t")
+        time.sleep(0.2)
+        cli.call("type", text="/easyhopper set HOPPER_TRANSFER_")
+        time.sleep(0.3)
+        cli.call("key", key="tab")
+        time.sleep(0.5)
+        snap = fw.gui_snapshot(cli)
+        boxes = fw.gui_find_widgets(snap, wtype="textbox")
+        text = boxes[0].get("text", "") if boxes else ""
+        checks.add("命令架构", "客户端 tab 补全出配置键 (命令树由服务端下发)",
+                   "输入框含 HOPPER_TRANSFER_COOLDOWN", text or "(无输入框)",
+                   "HOPPER_TRANSFER_COOLDOWN" in text)
+    except Exception as e:  # noqa
+        checks.add("命令架构", "客户端 tab 补全出配置键 (命令树由服务端下发)",
+                   "输入框含 HOPPER_TRANSFER_COOLDOWN", f"{type(e).__name__}: {e}", False)
+    finally:
+        try:
+            cli.close_screen()
+        except Exception:
+            pass
+
+
+def run_console_authority_phase(srv, checks):
+    """需求1: 服务端后台(控制台 player==null)指令无需管理员权限即可修改配置。
+
+    调用点在玩家被 deop 之后, 与"非 OP 玩家指令被拒"形成强对照:
+    同一时刻非 OP 玩家被拒, 而控制台成功 -> 证明控制台绕过玩家权限校验。
+    """
+    ok_s, out_s = srv_cmd(srv, "easyhopper set HOPPER_TRANSFER_COOLDOWN 9")
+    checks.add("后台指令", "控制台执行 /easyhopper set 返回成功",
+               "success=true", f"success={ok_s} out={out_s.strip() or '(无输出)'}", ok_s)
+    ok_g, out_g = srv_cmd(srv, "easyhopper get HOPPER_TRANSFER_COOLDOWN")
+    applied = ok_g and re.search(r"HOPPER_TRANSFER_COOLDOWN\s*=\s*9", out_g) is not None
+    checks.add("后台指令", "控制台 set 无需权限即生效 (对照组: 非 OP 玩家被拒)",
+               "HOPPER_TRANSFER_COOLDOWN = 9", out_g.strip() or "(无输出)", applied)
+    # 复位为默认值, 不影响后续生效验证
+    srv_cmd(srv, "easyhopper set HOPPER_TRANSFER_COOLDOWN 8")
+
+
+def open_config_gui(cli):
+    """从游戏内经暂停菜单 -> Mod 列表 -> 配置界面。返回 (ok, 诊断信息)。
+
+    Fabric 依赖 ModMenu, NeoForge 依赖内置 Mods 界面; 控件文本随语言包变化,
+    故按文本子串宽松匹配。若 UI 结构变化导致失败, 诊断里附带控件树便于校准。
+    """
+    def diag(snap, note):
+        widgets = [(w.get("type"), w.get("text")) for w in snap.get("widgets") or []]
+        return f"{note}; screen={fw.gui_screen_simple(snap)}; widgets={widgets}"
+
+    cli.call("key", key="escape")
+    time.sleep(0.4)
+    snap = fw.gui_snapshot(cli)
+    mods = fw.gui_find_widgets(snap, wtype="button", text_in=("mods", "模组", "mods!"))
+    if not mods:
+        return False, diag(snap, "暂停菜单未找到 Mods 按钮")
+    cli.click_widget(mods[0]["id"])
+    time.sleep(0.6)
+    snap = fw.gui_snapshot(cli)
+    entry = fw.gui_find_widgets(snap, text_in=("easy hopper", "easypopper", "轻松漏斗"))
+    if not entry:
+        return False, diag(snap, "Mod 列表未找到 EasyHopper")
+    cli.click_widget(entry[0]["id"])
+    time.sleep(0.6)
+    snap = fw.gui_snapshot(cli)
+    if fw.gui_screen_simple(snap) == GUI_CONFIG_SCREEN_SIMPLE:
+        return True, "ok"
+    # 部分 Mod 列表点条目先进入详情, 需再点配置/齿轮按钮
+    cfg = fw.gui_find_widgets(snap, wtype="button", text_in=("config", "配置", "settings", "设置"))
+    if cfg:
+        cli.click_widget(cfg[0]["id"])
+        time.sleep(0.6)
+        snap = fw.gui_snapshot(cli)
+        if fw.gui_screen_simple(snap) == GUI_CONFIG_SCREEN_SIMPLE:
+            return True, "ok"
+    return False, diag(snap, "未能进入配置界面")
+
+
+def wait_config_gui_ready(cli, timeout_s=12):
+    """等待配置界面同步完成(控件重建完成, cycle 控件出现)。返回最终 snapshot。"""
+    deadline = time.time() + timeout_s
+    snap = fw.gui_snapshot(cli)
+    while time.time() < deadline:
+        editable, total = fw.config_gui_editable_cycles(snap)
+        if total > 0:
+            return snap
+        time.sleep(0.5)
+        snap = fw.gui_snapshot(cli)
+    return snap
+
+
+def run_gui_permission_phase(cli, srv, checks, cmd_op_ok, cmd_nonop_ok):
+    """需求2(GUI 路径) + 需求4(共用校验): GUI 权限态与指令路径结论对照。
+
+    GUI 界面的 hasPermission 由服务端在配置同步请求处理时以
+    PlayerUtil.hasPermissionToPushConfig(player) 计算并下发; 配置行控件的
+    active 直接反映该权限。因此 GUI 只读/可编辑与指令成功/被拒应一致。
+    """
+    name = wait_player_online(srv)
+
+    # --- OP: GUI 应可编辑 ---
+    ensure_op(srv, name, True, checks, "GUI-管理员", "op 后")
+    ok, diag = open_config_gui(cli)
+    op_gui_ok = False
+    if ok:
+        snap = wait_config_gui_ready(cli)
+        editable, total = fw.config_gui_editable_cycles(snap)
+        op_gui_ok = total > 0 and editable > 0
+        checks.add("GUI-管理员", "OP 玩家配置界面控件可编辑",
+                   "至少一个 boolean 控件 active", f"editable={editable} total={total}", op_gui_ok)
+    else:
+        checks.add("GUI-管理员", "OP 玩家配置界面控件可编辑", "可打开配置界面", diag, False)
+    try:
+        cli.close_screen()
+    except Exception:
+        pass
+
+    # --- 非 OP: GUI 应只读 ---
+    ensure_op(srv, name, False, checks, "GUI-非管理员", "deop 后")
+    ok, diag = open_config_gui(cli)
+    nonop_gui_ok = False
+    if ok:
+        snap = wait_config_gui_ready(cli)
+        editable, total = fw.config_gui_editable_cycles(snap)
+        nonop_gui_ok = total > 0 and editable == 0
+        checks.add("GUI-非管理员", "非 OP 玩家配置界面只读",
+                   "全部 boolean 控件 inactive", f"editable={editable} total={total}", nonop_gui_ok)
+    else:
+        checks.add("GUI-非管理员", "非 OP 玩家配置界面只读", "可打开配置界面", diag, False)
+    try:
+        cli.close_screen()
+    except Exception:
+        pass
+
+    # --- 共用校验对照: 指令路径结论应等于 GUI 路径结论 ---
+    consistent = (cmd_op_ok == op_gui_ok) and (cmd_nonop_ok == nonop_gui_ok)
+    checks.add("共用校验", "GUI 权限态与指令权限结论一致 (共用同一校验函数)",
+               f"指令(OP)={cmd_op_ok} 指令(非OP)={cmd_nonop_ok}",
+               f"GUI(OP)={op_gui_ok} GUI(非OP)={nonop_gui_ok}", consistent)
+
+
 def run_permission_phase(cli, srv, checks):
     name = wait_player_online(srv)
     # ---- 管理员: op 后应能修改配置且真实生效 ----
@@ -362,9 +533,13 @@ def run_permission_phase(cli, srv, checks):
     checks.add("非管理员", "非 OP 玩家执行 /easyhopper set HOPPER_FILTERING false",
                "收到无权限提示", out.strip() or "(无输出)", ok)
     ok_g, gout = srv_cmd(srv, "easyhopper get HOPPER_FILTERING")
-    ok = ok_g and re.search(r"HOPPER_FILTERING\s*=\s*true", gout) is not None
+    nonop_cfg_intact = ok_g and re.search(r"HOPPER_FILTERING\s*=\s*true", gout) is not None
     checks.add("非管理员", "控制台 get 确认配置未被改动(仍为 true)",
-               "HOPPER_FILTERING = true", gout.strip() or "(无输出)", ok)
+               "HOPPER_FILTERING = true", gout.strip() or "(无输出)", nonop_cfg_intact)
+
+    cmd_op_ok = any(m in out for m in SET_SUCCESS_MARKERS)
+    cmd_nonop_ok = nonop_cfg_intact
+    return cmd_op_ok, cmd_nonop_ok
 
 
 def find_ground_y(srv, x, z, y_hint):
@@ -513,6 +688,17 @@ def print_run_logs(loader, side):
     print(f"########## {loader} {side} 日志结束 ##########")
 
 
+def print_lan_logs(loader, role):
+    """LAN 测试失败时打印 host/guest 的 gradle 日志尾部。role: host|guest"""
+    glog = os.path.join(LOGDIR, f"lan_{loader}_{role}.log")
+    print(f"\n########## {loader} {role} 日志 ##########")
+    t = _tail(glog, 60)
+    if t:
+        print(f"--- gradle 日志尾部: {glog} ---")
+        print("\n".join(t))
+    print(f"########## {loader} {role} 日志结束 ##########")
+
+
 # --------------------------------------------------------------------------- 主流程
 def launch_server(loader, ctx):
     """启动专用服务端并等待就绪。"""
@@ -543,9 +729,13 @@ def test_loader(loader, ctx, results):
     """纯 RPC 测试(无 gradle 活动), 可与其他加载器并行。"""
     checks = CheckList()
     try:
-        run_preparation_checks(ctx["srv"], ctx["srv_status"], ctx["cli_status"], checks)
-        run_permission_phase(ctx["cli"], ctx["srv"], checks)
-        build_and_test_filter(ctx["srv"], checks)
+        cli, srv = ctx["cli"], ctx["srv"]
+        run_preparation_checks(srv, ctx["srv_status"], ctx["cli_status"], checks)
+        run_command_delivery_phase(cli, srv, checks)
+        cmd_op_ok, cmd_nonop_ok = run_permission_phase(cli, srv, checks)
+        run_console_authority_phase(srv, checks)
+        run_gui_permission_phase(cli, srv, checks, cmd_op_ok, cmd_nonop_ok)
+        build_and_test_filter(srv, checks)
         results[loader] = {"checks": checks, "error": None}
     except Exception as e:  # noqa
         results[loader] = {"checks": checks, "error": f"{type(e).__name__}: {e}"}

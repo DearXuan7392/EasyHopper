@@ -155,6 +155,19 @@ class MC:
     def quit(self):
         return self.call("quit")
 
+    # ---- GUI (MCTest snapshot/click) ----
+    def snapshot(self):
+        return self.call("snapshot")
+
+    def click_widget(self, wid):
+        return self.call("clickWidget", id=wid)
+
+    def key(self, key, action="tap"):
+        return self.call("key", key=key, action=action)
+
+    def close_screen(self):
+        return self.call("closeScreen")
+
 
 def connect_retry(timeout_s=900):
     start = time.time()
@@ -718,3 +731,42 @@ def run_dual(runners, specs):
                 pass
     finally:
         display.stop()
+
+
+# --------------------------------------------------------------------------- GUI (配置界面权限)
+def gui_snapshot(mc):
+    """读取当前界面控件树: {screen:{simpleName,title}, widgets:[{id,type,text,active,visible,...}]}。"""
+    return mc.snapshot()
+
+
+def gui_find_widgets(snap, *, wtype=None, text_in=None):
+    """按 type 与 text(子串,忽略大小写) 过滤控件。"""
+    out = []
+    for w in snap.get("widgets") or []:
+        if wtype and w.get("type") != wtype:
+            continue
+        if text_in:
+            text = (w.get("text") or "").lower()
+            if not any(t.lower() in text for t in text_in):
+                continue
+        out.append(w)
+    return out
+
+
+def gui_screen_simple(snap):
+    s = snap.get("screen")
+    return (s or {}).get("simpleName")
+
+
+def config_gui_editable_cycles(snap):
+    """从配置界面 snapshot 判定权限态。
+
+    boolean 项用 CycleButton、int 项用 EditBox 呈现; 控件 active 源自
+    EasyHopperConfigScreen 的 editable = !waitingSync && canModifyInGame && hasPermission。
+    有权限 -> 至少一个 cycle active; 无权限 -> 全部 cycle 不 active。
+    ALLOW_OP_MODIFY 标注 canModifyInGame=false, 控件恒不可编辑, 不影响本判定。
+    返回 (editable_count, total_count); total=0 表示未识别到配置控件。
+    """
+    cycles = gui_find_widgets(snap, wtype="cycle")
+    editable = [w for w in cycles if w.get("active")]
+    return len(editable), len(cycles)
